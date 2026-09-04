@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { Report, ReportStatus } from '../types';
+import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -172,6 +172,38 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [locating, setLocating] = useState(false);
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
 
+  // Hotspot Clusters state (DBSCAN)
+  const [showHotspots, setShowHotspots] = useState(false);
+  const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
+  const [loadingHotspots, setLoadingHotspots] = useState(false);
+
+  useEffect(() => {
+    if (showHotspots && hotspots.length === 0) {
+      setLoadingHotspots(true);
+      api.get('/analytics/hotspots')
+        .then((res) => {
+          if (res.data.success && res.data.data?.length > 0) {
+            const latest = res.data.data[0];
+            const parsed = latest.value_json?.hotspots || [];
+            setHotspots(parsed);
+            if (parsed.length > 0) {
+              showToast(`🔥 ${parsed.length} Zona Hotspot Rawan (DBSCAN) berhasil dimuat!`, 'info');
+            } else {
+              showToast('Belum ada zona hotspot terkonsentrasi yang terdeteksi.', 'info');
+            }
+          } else {
+            showToast('Data clustering hotspot belum tersedia di sistem.', 'info');
+          }
+        })
+        .catch(() => {
+          showToast('Gagal memuat layer hotspot spasial', 'error');
+        })
+        .finally(() => {
+          setLoadingHotspots(false);
+        });
+    }
+  }, [showHotspots, hotspots.length, showToast]);
+
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
       showToast('Browser Anda tidak mendukung deteksi lokasi (GPS)', 'error');
@@ -293,6 +325,63 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </>
         )}
 
+        {/* ── DBSCAN Spatial Hotspot Clusters ── */}
+        {showHotspots &&
+          hotspots.map((hs) => (
+            <React.Fragment key={hs.cluster_id}>
+              {/* Outer Pulsing Threat Zone */}
+              <Circle
+                center={[hs.center.lat, hs.center.lng]}
+                radius={Math.min(1000, 300 + hs.report_count * 120)}
+                pathOptions={{
+                  color: '#dc2626',
+                  fillColor: '#ef4444',
+                  fillOpacity: 0.15,
+                  weight: 2,
+                  dashArray: '4 4',
+                }}
+              >
+                <Popup>
+                  <div className="p-1.5 space-y-1.5 min-w-[190px]">
+                    <div className="flex items-center gap-1.5 text-xs font-black text-red-600">
+                      <Flame size={14} className="text-red-500 animate-pulse" />
+                      <span>Zona Hotspot #{hs.cluster_id + 1}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-600 space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Konsentrasi:</span>
+                        <span className="font-bold text-slate-800">{hs.report_count} Laporan</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Masalah Utama:</span>
+                        <span className="font-semibold text-red-700 truncate max-w-[110px]">{hs.dominant_category}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Total Suara:</span>
+                        <span className="font-bold text-slate-700">{hs.total_confirmations} konfirmasi</span>
+                      </div>
+                    </div>
+                    <div className="pt-1 text-[9px] text-slate-400 border-t border-slate-100 italic">
+                      Dihitung otomatis via algoritma DBSCAN spasial
+                    </div>
+                  </div>
+                </Popup>
+              </Circle>
+
+              {/* Inner Core Density Dot */}
+              <Circle
+                center={[hs.center.lat, hs.center.lng]}
+                radius={80}
+                pathOptions={{
+                  color: '#991b1b',
+                  fillColor: '#b91c1c',
+                  fillOpacity: 0.65,
+                  weight: 2,
+                }}
+              />
+            </React.Fragment>
+          ))}
+
         {/* Report Markers */}
         {reports.map((report) => {
           if (!report.location?.coordinates) return null;
@@ -372,8 +461,28 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         })}
       </MapContainer>
 
-      {/* Floating GPS Locate Button (Top-Right under Leaflet zoom) */}
-      <div className="absolute top-4 right-4 z-[400] flex flex-col gap-2">
+      {/* Floating Controls: GPS Locate & DBSCAN Hotspot Toggle */}
+      <div className="absolute top-4 right-4 z-[400] flex flex-col sm:flex-row gap-2">
+        {/* Hotspot Layer Toggle */}
+        <button
+          onClick={() => setShowHotspots((prev) => !prev)}
+          disabled={loadingHotspots}
+          className={`px-3.5 py-2.5 rounded-2xl shadow-md border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 ${
+            showHotspots
+              ? 'bg-red-600 text-white border-red-700 shadow-red-500/25 ring-2 ring-red-300'
+              : 'bg-white/95 backdrop-blur-sm text-slate-700 hover:text-red-600 border-slate-200/80 hover:bg-white'
+          }`}
+          title="Tampilkan Klaster Hotspot Spasial DBSCAN"
+        >
+          {loadingHotspots ? (
+            <Loader2 size={16} className="animate-spin text-red-500" />
+          ) : (
+            <Flame size={16} className={showHotspots ? 'text-white' : 'text-red-500'} />
+          )}
+          <span>{showHotspots ? 'Zona Hotspot: ON' : 'Zona Hotspot (DBSCAN)'}</span>
+        </button>
+
+        {/* GPS Locate Button */}
         <button
           onClick={handleLocateMe}
           disabled={locating}

@@ -77,6 +77,14 @@ export interface ReportComment {
   user_role: UserRole;
 }
 
+export interface HotspotCluster {
+  cluster_id: number;
+  center: { lat: number; lng: number };
+  report_count: number;
+  dominant_category: string;
+  total_confirmations: number;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data: T;

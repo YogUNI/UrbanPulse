@@ -64,7 +64,7 @@ router.patch('/reports/:id/status', authenticateJwt, authorizeRoles('officer'), 
 // ============================================================================
 router.get('/analytics/summary', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getSummary);
 router.get('/analytics/trends', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getTrends);
-router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getHotspots);
+router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin', 'citizen', 'officer'), AnalyticsController.getHotspots);
 router.get('/analytics/regions', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getRegions);
 
 // ============================================================================
