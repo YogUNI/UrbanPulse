@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { Report, ReportStatus } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2 } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare } from 'lucide-react';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
 export const getStatusColor = (status: ReportStatus): string => {
@@ -151,6 +151,7 @@ interface InteractiveMapProps {
   selectedCoord?: { lat: number; lng: number } | null;
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
   onRefreshReports?: () => void;
+  onOpenDiscussion?: (report: Report) => void;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -160,6 +161,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   selectedCoord,
   onCoordSelect,
   onRefreshReports,
+  onOpenDiscussion,
 }) => {
   const { showToast } = useToast();
   const defaultCenter: [number, number] = [-6.175392, 106.827153];
@@ -345,20 +347,31 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     </div>
                   )}
 
-                  {/* Footer: confirm button + count */}
+                  {/* Footer: confirm button + count + discussion */}
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
                     <span className="flex items-center gap-1 text-xs font-bold text-slate-700">
                       <ThumbsUp size={13} className="text-blue-500" />
                       {report.confirmation_count} warga
                     </span>
-                    {report.status === 'pending' || report.status === 'under_review' ? (
-                      <button
-                        onClick={() => handleConfirm(report.id)}
-                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer transition shadow-xs"
-                      >
-                        + Konfirmasi
-                      </button>
-                    ) : null}
+                    <div className="flex items-center gap-1.5">
+                      {onOpenDiscussion && (
+                        <button
+                          onClick={() => onOpenDiscussion(report)}
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold cursor-pointer transition flex items-center gap-1"
+                          title="Buka Diskusi Warga"
+                        >
+                          <MessageSquare size={12} className="text-blue-600" /> Diskusi
+                        </button>
+                      )}
+                      {(report.status === 'pending' || report.status === 'under_review') && (
+                        <button
+                          onClick={() => handleConfirm(report.id)}
+                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer transition shadow-xs"
+                        >
+                          + Konfirmasi
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </Popup>

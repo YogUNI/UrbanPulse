@@ -67,6 +67,16 @@ export interface AppNotification {
   created_at: string;
 }
 
+export interface ReportComment {
+  id: string;
+  report_id: string;
+  user_id: string;
+  message: string;
+  created_at: string;
+  user_name: string;
+  user_role: UserRole;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data: T;

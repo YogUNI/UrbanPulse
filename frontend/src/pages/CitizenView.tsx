@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { InteractiveMap } from '../components/InteractiveMap';
 import { CreateReportModal } from '../components/CreateReportModal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { ReportDiscussionModal } from '../components/ReportDiscussionModal';
 import { Report, Category } from '../types';
 import {
   PlusCircle, MapPin, ListFilter, Sparkles, History,
   ChevronLeft, ChevronRight, FileText, User2,
-  Trash2, Pencil, ThumbsUp, X,
+  Trash2, Pencil, ThumbsUp, X, MessageSquare,
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -76,6 +77,10 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   });
   const [editData, setEditData] = useState<EditData>({ title: '', description: '', category_id: '' });
   const [editLoading, setEditLoading] = useState(false);
+
+  // Discussion Modal
+  const [discussionReport, setDiscussionReport] = useState<Report | null>(null);
+  const [isDiscussionOpen, setIsDiscussionOpen] = useState(false);
 
   // ─── Fetch My Reports ───────────────────────────────────────────────────
   const fetchMyReports = useCallback(async () => {
@@ -206,6 +211,16 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               </button>
             </>
           )}
+          <button
+            onClick={() => {
+              setDiscussionReport(report);
+              setIsDiscussionOpen(true);
+            }}
+            className="flex items-center gap-0.5 text-slate-500 hover:text-blue-600 font-bold hover:underline cursor-pointer px-1 py-1"
+            title="Diskusi Komunitas"
+          >
+            <MessageSquare size={12} /> Diskusi
+          </button>
           <button
             onClick={() => viewAuditTrail(report)}
             className="flex items-center gap-0.5 text-blue-600 font-bold hover:underline cursor-pointer px-1 py-1"
@@ -345,6 +360,10 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           selectedCoord={selectedCoord}
           onCoordSelect={handleCoordSelect}
           onRefreshReports={onRefresh}
+          onOpenDiscussion={(rep) => {
+            setDiscussionReport(rep);
+            setIsDiscussionOpen(true);
+          }}
         />
 
         {/* FAB */}
@@ -474,6 +493,16 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         onReportCreated={() => {
           onRefresh();
           if (sidebarTab === 'mine') fetchMyReports();
+        }}
+      />
+
+      {/* ── Community Discussion Modal ── */}
+      <ReportDiscussionModal
+        report={discussionReport}
+        isOpen={isDiscussionOpen}
+        onClose={() => {
+          setIsDiscussionOpen(false);
+          setDiscussionReport(null);
         }}
       />
     </div>

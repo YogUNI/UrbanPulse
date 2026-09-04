@@ -5,6 +5,7 @@ import { ReportController } from '../controllers/reportController.js';
 import { UserController } from '../controllers/userController.js';
 import { AnalyticsController } from '../controllers/analyticsController.js';
 import { NotificationController } from '../controllers/notificationController.js';
+import { CommentController } from '../controllers/commentController.js';
 import { authenticateJwt, authorizeRoles } from '../middleware/auth.js';
 
 const router = Router();
@@ -40,6 +41,10 @@ router.get('/reports/:id', ReportController.getReportById);
 router.get('/reports/:id/history', ReportController.getReportHistory);
 router.patch('/reports/:id', authenticateJwt, authorizeRoles('citizen'), ReportController.updateReport);
 router.delete('/reports/:id', authenticateJwt, authorizeRoles('citizen'), ReportController.deleteReport);
+
+// Community Discussion & Field Comments
+router.get('/reports/:id/comments', CommentController.getCommentsByReport);
+router.post('/reports/:id/comments', authenticateJwt, CommentController.addComment);
 
 // Citizen Actions (Confirm / Deny)
 router.post('/reports/:id/confirm', authenticateJwt, authorizeRoles('citizen', 'admin'), ReportController.confirmReport);
