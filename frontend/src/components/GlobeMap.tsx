@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Globe, { GlobeInstance } from 'globe.gl';
 import * as THREE from 'three';
 import { Report, ReportStatus, HotspotCluster } from '../types';
@@ -23,7 +23,8 @@ import {
   Compass,
   Sparkles,
   Layers,
-  Check
+  ExternalLink,
+  Eye
 } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
@@ -49,41 +50,62 @@ export const STATUS_LABEL: Record<string, string> = {
   rejected: 'Ditolak',
 };
 
-// ─── Global & Indonesian City Markers ───────────────────────────────────────
-interface CityMarker {
+// ─── Curated Cities & Regional Hubs across Indonesia & World ─────────────────
+interface LocationPreset {
   name: string;
+  region: string;
   lat: number;
   lng: number;
-  size: number;
-  color: string;
   isIndo?: boolean;
 }
 
-const WORLD_CITIES: CityMarker[] = [
-  // Kepulauan Indonesia
-  { name: 'DKI Jakarta', lat: -6.2088, lng: 106.8456, size: 1.4, color: '#38bdf8', isIndo: true },
-  { name: 'Surabaya', lat: -7.2575, lng: 112.7521, size: 1.1, color: '#60a5fa', isIndo: true },
-  { name: 'Bandung', lat: -6.9175, lng: 107.6191, size: 1.1, color: '#60a5fa', isIndo: true },
-  { name: 'Medan', lat: 3.5952, lng: 98.6722, size: 1.1, color: '#60a5fa', isIndo: true },
-  { name: 'Semarang', lat: -6.9667, lng: 110.4167, size: 1.0, color: '#93c5fd', isIndo: true },
-  { name: 'Makassar', lat: -5.1477, lng: 119.4327, size: 1.1, color: '#60a5fa', isIndo: true },
-  { name: 'Palembang', lat: -2.9761, lng: 104.7754, size: 1.0, color: '#93c5fd', isIndo: true },
-  { name: 'Denpasar (Bali)', lat: -8.6705, lng: 115.2126, size: 1.2, color: '#38bdf8', isIndo: true },
-  { name: 'Yogyakarta', lat: -7.7956, lng: 110.3695, size: 1.0, color: '#93c5fd', isIndo: true },
-  { name: 'IKN Nusantara', lat: -0.9723, lng: 116.7088, size: 1.3, color: '#22c55e', isIndo: true },
-  { name: 'Balikpapan', lat: -1.2379, lng: 116.8529, size: 1.0, color: '#93c5fd', isIndo: true },
-  { name: 'Jayapura', lat: -2.5916, lng: 140.6690, size: 1.0, color: '#93c5fd', isIndo: true },
-  { name: 'Banda Aceh', lat: 5.5483, lng: 95.3238, size: 1.0, color: '#93c5fd', isIndo: true },
-  // Hub Internasional
-  { name: 'Singapura', lat: 1.3521, lng: 103.8198, size: 1.0, color: '#cbd5e1' },
-  { name: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869, size: 1.0, color: '#cbd5e1' },
-  { name: 'Tokyo', lat: 35.6762, lng: 139.6503, size: 1.1, color: '#cbd5e1' },
-  { name: 'Sydney', lat: -33.8688, lng: 151.2093, size: 1.0, color: '#cbd5e1' },
-  { name: 'London', lat: 51.5074, lng: -0.1278, size: 1.1, color: '#cbd5e1' },
-  { name: 'New York', lat: 40.7128, lng: -74.0060, size: 1.1, color: '#cbd5e1' },
+const LOCATION_PRESETS: LocationPreset[] = [
+  // Jawa & Bali
+  { name: 'DKI Jakarta', region: 'Ibu Kota Negara', lat: -6.2088, lng: 106.8456, isIndo: true },
+  { name: 'Bandung', region: 'Jawa Barat', lat: -6.9175, lng: 107.6191, isIndo: true },
+  { name: 'Surabaya', region: 'Jawa Timur', lat: -7.2575, lng: 112.7521, isIndo: true },
+  { name: 'Semarang', region: 'Jawa Tengah', lat: -6.9667, lng: 110.4167, isIndo: true },
+  { name: 'Yogyakarta', region: 'D.I. Yogyakarta', lat: -7.7956, lng: 110.3695, isIndo: true },
+  { name: 'Denpasar (Bali)', region: 'Bali', lat: -8.6705, lng: 115.2126, isIndo: true },
+  { name: 'Malang', region: 'Jawa Timur', lat: -7.9666, lng: 112.6326, isIndo: true },
+  { name: 'Surakarta (Solo)', region: 'Jawa Tengah', lat: -7.5755, lng: 110.8243, isIndo: true },
+  { name: 'Serang', region: 'Banten', lat: -6.1104, lng: 106.1640, isIndo: true },
+
+  // Kalimantan & IKN
+  { name: 'IKN Nusantara', region: 'Kalimantan Timur', lat: -0.9723, lng: 116.7088, isIndo: true },
+  { name: 'Balikpapan', region: 'Kalimantan Timur', lat: -1.2379, lng: 116.8529, isIndo: true },
+  { name: 'Samarinda', region: 'Kalimantan Timur', lat: -0.5022, lng: 117.1536, isIndo: true },
+  { name: 'Banjarmasin', region: 'Kalimantan Selatan', lat: -3.3194, lng: 114.5908, isIndo: true },
+  { name: 'Pontianak', region: 'Kalimantan Barat', lat: -0.0263, lng: 109.3425, isIndo: true },
+
+  // Sumatera
+  { name: 'Medan', region: 'Sumatera Utara', lat: 3.5952, lng: 98.6722, isIndo: true },
+  { name: 'Palembang', region: 'Sumatera Selatan', lat: -2.9761, lng: 104.7754, isIndo: true },
+  { name: 'Banda Aceh', region: 'Aceh', lat: 5.5483, lng: 95.3238, isIndo: true },
+  { name: 'Padang', region: 'Sumatera Barat', lat: -0.9471, lng: 100.4172, isIndo: true },
+  { name: 'Pekanbaru', region: 'Riau', lat: 0.5071, lng: 101.4478, isIndo: true },
+  { name: 'Batam', region: 'Kepulauan Riau', lat: 1.1301, lng: 104.0529, isIndo: true },
+  { name: 'Bandar Lampung', region: 'Lampung', lat: -5.4500, lng: 105.2667, isIndo: true },
+
+  // Sulawesi, Maluku, Papua, Nusa Tenggara
+  { name: 'Makassar', region: 'Sulawesi Selatan', lat: -5.1477, lng: 119.4327, isIndo: true },
+  { name: 'Manado', region: 'Sulawesi Utara', lat: 1.4748, lng: 124.8428, isIndo: true },
+  { name: 'Jayapura', region: 'Papua', lat: -2.5916, lng: 140.6690, isIndo: true },
+  { name: 'Ambon', region: 'Maluku', lat: -3.6547, lng: 128.1906, isIndo: true },
+  { name: 'Mataram (Lombok)', region: 'Nusa Tenggara Barat', lat: -8.5833, lng: 116.1167, isIndo: true },
+  { name: 'Kupang', region: 'Nusa Tenggara Timur', lat: -10.1772, lng: 123.6070, isIndo: true },
+
+  // Global Hubs
+  { name: 'Singapura', region: 'Asia Tenggara', lat: 1.3521, lng: 103.8198 },
+  { name: 'Kuala Lumpur', region: 'Malaysia', lat: 3.1390, lng: 101.6869 },
+  { name: 'Tokyo', region: 'Jepang', lat: 35.6762, lng: 139.6503 },
+  { name: 'Mekkah', region: 'Arab Saudi', lat: 21.3891, lng: 39.8579 },
+  { name: 'Sydney', region: 'Australia', lat: -33.8688, lng: 151.2093 },
+  { name: 'London', region: 'Inggris', lat: 51.5074, lng: -0.1278 },
+  { name: 'New York', region: 'Amerika Serikat', lat: 40.7128, lng: -74.0060 },
 ];
 
-export type GlobeTextureMode = 'satellite' | 'night' | 'polygonal';
+export type GlobeVisualMode = 'satellite' | 'night' | 'borders';
 
 export interface GlobeMapProps {
   reports: Report[];
@@ -111,15 +133,13 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   const { showToast } = useToast();
 
   // Settings & Visual states
-  const [textureMode, setTextureMode] = useState<GlobeTextureMode>('satellite');
+  const [visualMode, setVisualMode] = useState<GlobeVisualMode>('satellite');
   const [autoRotate, setAutoRotate] = useState(true);
   const [showArcs, setShowArcs] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showHotspots, setShowHotspots] = useState(false);
   const [loadingHotspots, setLoadingHotspots] = useState(false);
   const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
-  const [countries, setCountries] = useState<any[]>([]);
-  const [hoveredCountry, setHoveredCountry] = useState<any | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [activeReport, setActiveReport] = useState<Report | null>(null);
@@ -130,20 +150,6 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   // Default coordinate: Jakarta, Indonesia
   const DEFAULT_LAT = -6.2088;
   const DEFAULT_LNG = 106.8456;
-
-  // ─── Load Countries GeoJSON (Local 100% offline) ───────────────────────────
-  useEffect(() => {
-    fetch('/countries.geojson')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.features) {
-          setCountries(data.features);
-        }
-      })
-      .catch((err) => {
-        console.warn('Gagal memuat /countries.geojson lokal:', err);
-      });
-  }, []);
 
   // ─── Fetch DBSCAN Hotspots ────────────────────────────────────────────────
   useEffect(() => {
@@ -196,7 +202,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     }
 
     // 2. Interconnect nearby reports across cities
-    for (let i = 0; i < Math.min(validReports.length, 10); i++) {
+    for (let i = 0; i < Math.min(validReports.length, 8); i++) {
       const nextIdx = (i + 1) % validReports.length;
       const [lng1, lat1] = validReports[i].location.coordinates;
       const [lng2, lat2] = validReports[nextIdx].location.coordinates;
@@ -206,7 +212,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         startLng: lng1,
         endLat: lat2,
         endLng: lng2,
-        color: ['rgba(99, 102, 241, 0.85)', 'rgba(168, 85, 247, 0.85)'],
+        color: ['rgba(56, 189, 248, 0.85)', 'rgba(139, 92, 246, 0.85)'],
         name: `${validReports[i].title} ⇄ ${validReports[nextIdx].title}`,
       });
     }
@@ -241,7 +247,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         id: r.id,
         lat,
         lng,
-        altitude: 0.018,
+        altitude: 0.016,
         report: r,
       });
     });
@@ -253,7 +259,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         id: 'user-gps',
         lat: userLocation.lat,
         lng: userLocation.lng,
-        altitude: 0.022,
+        altitude: 0.02,
       });
     }
 
@@ -264,45 +270,38 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         id: 'picked-coord',
         lat: selectedCoord.lat,
         lng: selectedCoord.lng,
-        altitude: 0.026,
+        altitude: 0.024,
       });
     }
 
     return data;
   }, [reports, userLocation, selectedCoord]);
 
-  // ─── Initialize Globe Instance ────────────────────────────────────────────
+  // ─── Initialize Globe Instance (Optimized 60 FPS Engine) ──────────────────
   useEffect(() => {
     if (!containerRef.current) return;
 
     const width = containerRef.current.clientWidth;
     const height = containerRef.current.clientHeight;
 
-    // Pick texture according to mode
-    let globeImg = '/textures/earth-blue-marble.jpg';
-    let bumpImg = '/textures/earth-topology.png';
-    let bgImg: string | null = '/textures/night-sky.png';
+    const globeImg =
+      visualMode === 'night'
+        ? '/textures/earth-night.jpg'
+        : '/textures/earth-blue-marble.jpg';
 
-    if (textureMode === 'night') {
-      globeImg = '/textures/earth-night.jpg';
-      bumpImg = '/textures/earth-topology.png';
-      bgImg = '/textures/night-sky.png';
-    } else if (textureMode === 'polygonal') {
-      globeImg = '';
-      bumpImg = '';
-      bgImg = '/textures/night-sky.png';
-    }
-
-    const globe = new (Globe as any)(containerRef.current)
+    // Construct high-performance Globe instance
+    const globe = new (Globe as any)(containerRef.current, {
+      rendererConfig: { antialias: true, powerPreference: 'high-performance' },
+    })
       .width(width)
       .height(height)
       .globeImageUrl(globeImg)
-      .bumpImageUrl(bumpImg)
-      .backgroundImageUrl(bgImg)
+      .bumpImageUrl('/textures/earth-topology.png')
+      .backgroundImageUrl('/textures/night-sky.png')
       .backgroundColor('#020617')
       .showAtmosphere(true)
       .atmosphereColor('#38bdf8')
-      .atmosphereAltitude(0.22);
+      .atmosphereAltitude(0.2);
 
     globeRef.current = globe;
 
@@ -312,15 +311,15 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       controls.autoRotate = autoRotate;
       controls.autoRotateSpeed = 0.5;
       controls.enableDamping = true;
-      controls.dampingFactor = 0.05;
-      controls.minDistance = 140;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 130;
       controls.maxDistance = 650;
     }
 
-    // Focus camera on Indonesia initially
-    globe.pointOfView({ lat: DEFAULT_LAT, lng: DEFAULT_LNG, altitude: 2.2 }, 0);
+    // Camera initial position focused on Indonesia
+    globe.pointOfView({ lat: DEFAULT_LAT, lng: DEFAULT_LNG, altitude: 2.0 }, 0);
 
-    // Globe Click Handler (for coordinate picker)
+    // Globe Click Handler (for location picker)
     globe.onGlobeClick(({ lat, lng }: { lat: number; lng: number }) => {
       if (pickerMode && onCoordSelect) {
         onCoordSelect({ lat, lng });
@@ -331,13 +330,41 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     // Custom Three.js Lighting
     const scene = globe.scene();
     if (scene) {
-      const ambientLight = new THREE.AmbientLight(0xffffff, textureMode === 'night' ? 0.9 : 1.3);
+      const ambientLight = new THREE.AmbientLight(0xffffff, visualMode === 'night' ? 1.0 : 1.4);
       scene.add(ambientLight);
 
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
       dirLight.position.set(150, 200, 150);
       scene.add(dirLight);
     }
+
+    // Load country outlines once (lightweight polygon lines, no state loop)
+    fetch('/countries.geojson')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.features && globeRef.current) {
+          globeRef.current
+            .polygonsData(data.features)
+            .polygonGeoJsonGeometry((d: any) => d.geometry)
+            .polygonCapColor((d: any) =>
+              d.properties?.ADMIN === 'Indonesia'
+                ? 'rgba(37, 99, 235, 0.25)'
+                : 'rgba(255, 255, 255, 0.02)'
+            )
+            .polygonSideColor(() => 'rgba(56, 189, 248, 0.4)')
+            .polygonStrokeColor((d: any) =>
+              d.properties?.ADMIN === 'Indonesia'
+                ? 'rgba(56, 189, 248, 0.95)'
+                : 'rgba(203, 213, 225, 0.25)'
+            )
+            .polygonAltitude((d: any) => (d.properties?.ADMIN === 'Indonesia' ? 0.012 : 0.003))
+            .polygonLabel(
+              (d: any) =>
+                `<div style="background:rgba(15,23,42,0.9);color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid #38bdf8;">🌐 ${d.properties?.ADMIN}</div>`
+            );
+        }
+      })
+      .catch(() => {});
 
     // Resize listener
     const handleResize = () => {
@@ -358,77 +385,39 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         }
       }
     };
-  }, [textureMode]);
+  }, [visualMode]);
 
-  // ─── Update Layers on Prop / State Changes ────────────────────────────────
+  // ─── Update Dynamic Layers without Recreating Scene ───────────────────────
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe) return;
 
-    // 1. Controls auto-rotate
+    // Auto-rotate
     const controls = globe.controls();
     if (controls) {
       controls.autoRotate = autoRotate;
     }
 
-    // 2. 3D Country Polygons Layer
-    if (countries.length > 0) {
-      globe
-        .polygonsData(countries)
-        .polygonGeoJsonGeometry((d: any) => d.geometry)
-        .polygonCapColor((d: any) => {
-          const isIndo = d.properties?.ADMIN === 'Indonesia';
-          const isHovered = hoveredCountry && hoveredCountry.properties?.ADMIN === d.properties?.ADMIN;
-
-          if (isHovered) return 'rgba(56, 189, 248, 0.45)';
-          if (isIndo) return 'rgba(37, 99, 235, 0.28)';
-          if (textureMode === 'polygonal') return 'rgba(148, 163, 184, 0.15)';
-          return 'rgba(255, 255, 255, 0.02)'; // subtle overlay on satellite/night
-        })
-        .polygonSideColor((d: any) => {
-          const isIndo = d.properties?.ADMIN === 'Indonesia';
-          return isIndo ? 'rgba(56, 189, 248, 0.6)' : 'rgba(148, 163, 184, 0.2)';
-        })
-        .polygonStrokeColor((d: any) => {
-          const isIndo = d.properties?.ADMIN === 'Indonesia';
-          return isIndo ? 'rgba(56, 189, 248, 0.9)' : 'rgba(203, 213, 225, 0.3)';
-        })
-        .polygonAltitude((d: any) => {
-          const isIndo = d.properties?.ADMIN === 'Indonesia';
-          const isHovered = hoveredCountry && hoveredCountry.properties?.ADMIN === d.properties?.ADMIN;
-          if (isHovered) return 0.04;
-          if (isIndo) return 0.025;
-          return 0.006;
-        })
-        .polygonCapCurvatureResolution(2)
-        .onPolygonHover((c: any) => setHoveredCountry(c || null))
-        .onPolygonClick((d: any) => {
-          if (d?.properties?.ADMIN) {
-            showToast(`🌐 Negara: ${d.properties.ADMIN}`, 'info');
-          }
-        });
-    }
-
-    // 3. City & Country Labels Layer
+    // City & Country Labels Layer
     if (showLabels) {
       globe
-        .labelsData(WORLD_CITIES)
+        .labelsData(LOCATION_PRESETS)
         .labelLat((d: any) => d.lat)
         .labelLng((d: any) => d.lng)
         .labelText((d: any) => d.name)
-        .labelSize((d: any) => d.size)
+        .labelSize((d: any) => (d.isIndo ? 1.3 : 1.1))
         .labelDotRadius((d: any) => (d.isIndo ? 0.45 : 0.35))
-        .labelColor((d: any) => d.color)
+        .labelColor((d: any) => (d.isIndo ? '#38bdf8' : '#cbd5e1'))
         .labelResolution(2)
         .onLabelClick((d: any) => {
-          globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.9 }, 1200);
-          showToast(`📍 Terbang ke: ${d.name}`, 'info');
+          globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.8 }, 1200);
+          showToast(`📍 Meluncur ke: ${d.name} (${d.region})`, 'info');
         });
     } else {
       globe.labelsData([]);
     }
 
-    // 4. Dynamic 3D Arcs Layer
+    // 3D Arcs Layer
     globe
       .arcsData(arcsData)
       .arcStartLat((d: any) => d.startLat)
@@ -442,7 +431,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .arcDashGap(0.2)
       .arcDashAnimateTime(1800);
 
-    // 5. Hotspot Radar Rings Layer (DBSCAN)
+    // DBSCAN Radar Rings Layer
     globe
       .ringsData(ringsData)
       .ringLat((d: any) => d.lat)
@@ -452,7 +441,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .ringPropagationSpeed((d: any) => d.propagationSpeed)
       .ringRepeatPeriod((d: any) => d.repeatPeriod);
 
-    // 6. HTML Markers Data (Reports, GPS, Picker)
+    // HTML Markers Data (Reports, GPS, Picker)
     globe
       .htmlElementsData(htmlMarkersData)
       .htmlLat((d: any) => d.lat)
@@ -475,7 +464,6 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
               flex-direction: column;
               align-items: center;
             ">
-              <!-- Holographic Pill Badge -->
               <div style="
                 background: rgba(15, 23, 42, 0.94);
                 border: 2px solid ${isSelected ? '#38bdf8' : color};
@@ -503,8 +491,6 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                   white-space: nowrap;
                 ">${report.title}</span>
               </div>
-
-              <!-- Marker Stalk & Surface Dot -->
               <div style="
                 width: 2px;
                 height: 12px;
@@ -525,8 +511,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             e.stopPropagation();
             setActiveReport(report);
             if (onSelectReport) onSelectReport(report);
-            // Fly smooth to report
-            globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.8 }, 1200);
+            globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.75 }, 1200);
           };
         } else if (d.type === 'user') {
           el.className = 'globe-user-pin pointer-events-none';
@@ -595,25 +580,18 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
         return el;
       });
-  }, [
-    countries,
-    hoveredCountry,
-    showLabels,
-    arcsData,
-    ringsData,
-    htmlMarkersData,
-    autoRotate,
-    textureMode,
-    activeReport,
-    pickerMode,
-    onSelectReport,
-    onCoordSelect,
-  ]);
+  }, [showLabels, arcsData, ringsData, htmlMarkersData, autoRotate, activeReport, pickerMode, onSelectReport, onCoordSelect]);
 
   // ─── Camera Controls ──────────────────────────────────────────────────────
   const handleZoomIn = () => {
     if (!globeRef.current) return;
     const pov = globeRef.current.pointOfView();
+    // If zoomed in close, suggest switching to Google Earth high-resolution street view
+    if (pov.altitude <= 0.5 && onSwitchTo2D) {
+      showToast('🛰️ Beralih ke Mode Satelit Detail (Jalan & Bangunan Google Earth)...', 'info');
+      onSwitchTo2D();
+      return;
+    }
     globeRef.current.pointOfView({ altitude: Math.max(0.35, pov.altitude * 0.7) }, 400);
   };
 
@@ -684,18 +662,20 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   };
 
   // Search / Jump to Location
-  const handleJumpToCity = (city: CityMarker) => {
+  const handleJumpToLocation = (loc: LocationPreset) => {
     if (!globeRef.current) return;
-    globeRef.current.pointOfView({ lat: city.lat, lng: city.lng, altitude: 0.8 }, 1300);
-    showToast(`📍 Meluncur ke ${city.name}`, 'info');
+    globeRef.current.pointOfView({ lat: loc.lat, lng: loc.lng, altitude: 0.75 }, 1300);
+    showToast(`📍 Meluncur ke: ${loc.name} (${loc.region})`, 'info');
     setIsSearchOpen(false);
     setSearchQuery('');
   };
 
-  const filteredSearchCities = useMemo(() => {
-    if (!searchQuery.trim()) return WORLD_CITIES;
-    return WORLD_CITIES.filter((c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredLocations = useMemo(() => {
+    if (!searchQuery.trim()) return LOCATION_PRESETS;
+    return LOCATION_PRESETS.filter(
+      (l) =>
+        l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        l.region.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [searchQuery]);
 
@@ -709,23 +689,6 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     <div className="relative w-full h-full overflow-hidden select-none bg-[#020617]">
       {/* 3D WebGL Canvas Container */}
       <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-
-      {/* ── Hovered Country Tooltip Badge (Top Center) ── */}
-      {hoveredCountry && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in zoom-in duration-200">
-          <div className="bg-slate-900/90 border border-blue-500/60 shadow-xl shadow-blue-500/20 backdrop-blur-xl px-4 py-1.5 rounded-full text-white flex items-center gap-2">
-            <GlobeIcon size={14} className="text-blue-400 animate-spin-slow" />
-            <span className="font-extrabold text-xs tracking-wider">
-              {hoveredCountry.properties?.ADMIN || 'Wilayah Internasional'}
-            </span>
-            {hoveredCountry.properties?.ISO_A2 && (
-              <span className="text-[10px] font-mono bg-blue-600/50 px-1.5 py-0.5 rounded text-blue-200">
-                {hoveredCountry.properties.ISO_A2}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ── Top Left: Glassmorphic Statistics & Navigation Card ── */}
       <div className="absolute top-4 left-4 z-20 pointer-events-auto max-w-[300px] transition-all duration-300">
@@ -786,21 +749,19 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                 {/* Search Dropdown Results */}
                 {isSearchOpen && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-40 max-h-48 overflow-y-auto">
-                    {filteredSearchCities.map((city) => (
+                    {filteredLocations.map((loc) => (
                       <button
-                        key={city.name}
-                        onClick={() => handleJumpToCity(city)}
+                        key={loc.name}
+                        onClick={() => handleJumpToLocation(loc)}
                         className="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-blue-600/30 flex items-center justify-between border-b border-slate-800/50 cursor-pointer transition text-slate-200 hover:text-white"
                       >
                         <span className="flex items-center gap-2">
-                          <MapPin size={13} className={city.isIndo ? 'text-blue-400' : 'text-slate-400'} />
-                          {city.name}
+                          <MapPin size={13} className={loc.isIndo ? 'text-blue-400' : 'text-slate-400'} />
+                          <span>{loc.name}</span>
                         </span>
-                        {city.isIndo && (
-                          <span className="text-[9px] bg-blue-900/60 text-blue-300 font-mono px-1.5 py-0.5 rounded">
-                            ID
-                          </span>
-                        )}
+                        <span className="text-[9px] text-slate-400 font-mono">
+                          {loc.region}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -841,46 +802,32 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                 </div>
               </div>
 
-              {/* Visual Texture Mode Switcher */}
+              {/* Visual Texture Switcher */}
               <div className="pt-2 border-t border-slate-800">
                 <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5">
-                  Tampilan Tekstur Bumi:
+                  Mode Visual Globe:
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                   <button
-                    onClick={() => setTextureMode('satellite')}
-                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
-                      textureMode === 'satellite'
+                    onClick={() => setVisualMode('satellite')}
+                    className={`px-2.5 py-1.5 rounded-xl font-bold cursor-pointer transition border flex items-center justify-center gap-1.5 ${
+                      visualMode === 'satellite'
                         ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
                         : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                     }`}
                   >
-                    <span>🌍 Satelit</span>
-                    <span className="text-[8px] opacity-75">Blue Marble</span>
+                    <span>🌍 Satelit Siang</span>
                   </button>
 
                   <button
-                    onClick={() => setTextureMode('night')}
-                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
-                      textureMode === 'night'
+                    onClick={() => setVisualMode('night')}
+                    className={`px-2.5 py-1.5 rounded-xl font-bold cursor-pointer transition border flex items-center justify-center gap-1.5 ${
+                      visualMode === 'night'
                         ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
                         : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                     }`}
                   >
-                    <span>🌃 Malam</span>
-                    <span className="text-[8px] opacity-75">Lampu Kota</span>
-                  </button>
-
-                  <button
-                    onClick={() => setTextureMode('polygonal')}
-                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
-                      textureMode === 'polygonal'
-                        ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
-                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                    }`}
-                  >
-                    <span>🌐 Poligon</span>
-                    <span className="text-[8px] opacity-75">3D Negara</span>
+                    <span>🌃 Lampu Malam</span>
                   </button>
                 </div>
               </div>
@@ -891,15 +838,15 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
       {/* ── Top Right: Futuristic Floating Dock Controls ── */}
       <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 pointer-events-auto">
-        {/* Switch to 2D Leaflet Street View */}
+        {/* Google Earth Satellite Street View Switcher */}
         {onSwitchTo2D && (
           <button
             onClick={onSwitchTo2D}
-            className="px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl bg-slate-900/90 text-white border-slate-800 hover:bg-slate-800"
-            title="Beralih ke Peta Jalan 2D (Leaflet) untuk detail gang/jalan mikro"
+            className="px-4 py-2.5 rounded-2xl shadow-2xl border font-black text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-400 shadow-blue-500/30"
+            title="Beralih ke Mode Google Earth Satelit (Detail Jalan, Bangunan & Gang Mikro)"
           >
-            <MapIcon size={15} className="text-blue-400" />
-            <span>Peta 2D Detail</span>
+            <Layers size={16} />
+            <span>🛰️ Satelit Google Earth (Detail Jalan)</span>
           </button>
         )}
 
@@ -1041,11 +988,22 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                 {activeReport.description}
               </p>
               {activeReport.location?.coordinates && (
-                <div className="flex items-center gap-1 mt-1.5 text-[11px] text-slate-400 font-mono">
-                  <MapPin size={12} className="text-blue-400 flex-shrink-0" />
-                  <span>
-                    {activeReport.location.coordinates[1].toFixed(5)}, {activeReport.location.coordinates[0].toFixed(5)}
-                  </span>
+                <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800/80">
+                  <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
+                    <MapPin size={12} className="text-blue-400 flex-shrink-0" />
+                    <span>
+                      {activeReport.location.coordinates[1].toFixed(5)}, {activeReport.location.coordinates[0].toFixed(5)}
+                    </span>
+                  </div>
+                  {onSwitchTo2D && (
+                    <button
+                      onClick={onSwitchTo2D}
+                      className="text-[11px] font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Eye size={12} />
+                      <span>Lihat Satelit Google Earth</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>

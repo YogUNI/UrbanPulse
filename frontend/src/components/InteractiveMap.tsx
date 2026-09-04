@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Globe as GlobeIcon } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Globe as GlobeIcon, Layers } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -255,6 +255,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
+  // Map Tile Mode (Google Earth Satellite vs Standard Streets)
+  const [tileMode, setTileMode] = useState<'satellite' | 'streets'>('satellite');
+
   return (
     <div className="relative w-full h-full">
       <MapContainer
@@ -263,10 +266,25 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         scrollWheelZoom={true}
         className={`w-full h-full ${pickerMode ? 'picker-active' : ''}`}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        {tileMode === 'satellite' ? (
+          <>
+            <TileLayer
+              attribution='Tiles &copy; Esri &mdash; DigitalGlobe, GeoEye, Earthstar Geographics'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={19}
+            />
+            <TileLayer
+              attribution='&copy; Esri'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={19}
+            />
+          </>
+        ) : (
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+        )}
 
         <LocationPicker pickerMode={pickerMode} onCoordSelect={onCoordSelect} />
         <MapController targetCoord={flyTarget} />
@@ -475,6 +493,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <span>3D Globe</span>
           </button>
         )}
+        {/* Google Earth Satellite / Streets Layer Switcher */}
+        <button
+          onClick={() => setTileMode((m) => (m === 'satellite' ? 'streets' : 'satellite'))}
+          className="px-3.5 py-2.5 bg-white/95 hover:bg-white text-slate-800 rounded-2xl shadow-md border border-slate-200/80 font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
+          title="Ganti Mode Peta: Satelit Google Earth vs Peta Jalan"
+        >
+          <Layers size={16} className="text-emerald-600" />
+          <span>{tileMode === 'satellite' ? 'Satelit: ON' : 'Peta Jalan'}</span>
+        </button>
         {/* Hotspot Layer Toggle */}
         <button
           onClick={() => setShowHotspots((prev) => !prev)}
