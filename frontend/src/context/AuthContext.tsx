@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../services/api';
 import { User, UserRole } from '../types';
 
@@ -48,12 +48,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
           }
         } catch (err) {
-          console.warn('Session expired, auto login as citizen...');
+          console.warn('Session expired or invalid token');
+          localStorage.removeItem('urbanpulse_token');
+          setToken(null);
+          setUser(null);
         }
       }
 
-      // Default: otomatis login sebagai citizen agar siap lapor
-      await performLogin('citizen');
+      // Jangan pernah auto login sebagai role lain
       setLoading(false);
     };
 

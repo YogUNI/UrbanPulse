@@ -11,7 +11,7 @@ import { LogOut, RefreshCw, Info } from 'lucide-react';
 import api from './services/api';
 
 export function App() {
-  const { user, logout, loading, loginAs } = useAuth();
+  const { user, logout, loading } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -97,34 +97,6 @@ export function App() {
           >
             <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
           </button>
-
-          {/* Quick Role Switcher */}
-          <div className="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-            <button
-              onClick={() => loginAs('citizen')}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                user?.role === 'citizen' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
-              }`}
-            >
-              Warga
-            </button>
-            <button
-              onClick={() => loginAs('admin')}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                user?.role === 'admin' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-500'
-              }`}
-            >
-              Admin
-            </button>
-            <button
-              onClick={() => loginAs('officer')}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                user?.role === 'officer' ? 'bg-white text-purple-600 shadow-xs' : 'text-slate-500'
-              }`}
-            >
-              Officer
-            </button>
-          </div>
 
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
             <div className="text-right hidden md:block">
