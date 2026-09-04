@@ -315,19 +315,28 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         ? '/textures/earth-night.jpg'
         : '/textures/earth-blue-marble.jpg';
 
-    // Construct high-performance Globe instance
+    // Construct 120 FPS high-performance Globe instance
     const globe = new (Globe as any)(containerRef.current, {
-      rendererConfig: { antialias: true, powerPreference: 'high-performance' },
+      rendererConfig: {
+        antialias: false,
+        powerPreference: 'high-performance',
+        precision: 'mediump',
+      },
     })
       .width(width)
       .height(height)
       .globeImageUrl(globeImg)
-      .bumpImageUrl('/textures/earth-topology.png')
       .backgroundImageUrl('/textures/night-sky.png')
       .backgroundColor('#020617')
       .showAtmosphere(true)
       .atmosphereColor('#38bdf8')
-      .atmosphereAltitude(0.2);
+      .atmosphereAltitude(0.18);
+
+    // Clamp pixel ratio to 1.5 for ultra-high framerate (up to 120 FPS)
+    const renderer = globe.renderer();
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    }
 
     globeRef.current = globe;
 
@@ -337,7 +346,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       controls.autoRotate = autoRotate;
       controls.autoRotateSpeed = 0.5;
       controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
+      controls.dampingFactor = 0.08;
       controls.minDistance = 130;
       controls.maxDistance = 650;
     }
@@ -353,7 +362,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       }
     });
 
-    // Custom Three.js Lighting
+    // Three.js Lighting
     const scene = globe.scene();
     if (scene) {
       const ambientLight = new THREE.AmbientLight(0xffffff, visualMode === 'night' ? 1.0 : 1.4);
@@ -364,45 +373,23 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       scene.add(dirLight);
     }
 
-    // Load country outlines once (lightweight polygon lines, no state loop)
-    fetch('/countries.geojson')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.features && globeRef.current) {
-          globeRef.current
-            .polygonsData(data.features)
-            .polygonGeoJsonGeometry((d: any) => d.geometry)
-            .polygonCapColor((d: any) =>
-              d.properties?.ADMIN === 'Indonesia'
-                ? 'rgba(37, 99, 235, 0.25)'
-                : 'rgba(255, 255, 255, 0.02)'
-            )
-            .polygonSideColor(() => 'rgba(56, 189, 248, 0.4)')
-            .polygonStrokeColor((d: any) =>
-              d.properties?.ADMIN === 'Indonesia'
-                ? 'rgba(56, 189, 248, 0.95)'
-                : 'rgba(203, 213, 225, 0.25)'
-            )
-            .polygonAltitude((d: any) => (d.properties?.ADMIN === 'Indonesia' ? 0.012 : 0.003))
-            .polygonLabel(
-              (d: any) =>
-                `<div style="background:rgba(15,23,42,0.9);color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid #38bdf8;">🌐 ${d.properties?.ADMIN}</div>`
-            );
+    // ResizeObserver: Dynamically adjust canvas width & height when sidebar toggles
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width: newW, height: newH } = entry.contentRect;
+        if (newW > 0 && newH > 0 && globeRef.current) {
+          globeRef.current.width(newW);
+          globeRef.current.height(newH);
         }
-      })
-      .catch(() => {});
-
-    // Resize listener
-    const handleResize = () => {
-      if (containerRef.current && globeRef.current) {
-        globeRef.current.width(containerRef.current.clientWidth);
-        globeRef.current.height(containerRef.current.clientHeight);
       }
-    };
-    window.addEventListener('resize', handleResize);
+    });
+
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
       if (globeRef.current) {
         try {
           globeRef.current._destructor();
@@ -867,7 +854,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       </div>
 
       {/* ── Top Right: Futuristic Floating Dock Controls ── */}
-      <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+      <div className="absolute top-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-auto max-w-[280px]">
         {/* Google Earth Satellite Street View Switcher */}
         {onSwitchTo2D && (
           <button

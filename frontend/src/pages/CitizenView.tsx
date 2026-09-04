@@ -330,7 +330,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
       </div>
 
       {/* ── Map Area ── */}
-      <div className="flex-1 h-full relative">
+      <div className="flex-1 min-w-0 h-full relative overflow-hidden">
         {/* Sidebar Toggle */}
         <button
           onClick={() => setSidebarOpen((v) => !v)}
