@@ -1,11 +1,13 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import { LoginView } from './pages/LoginView';
 import { CitizenView } from './pages/CitizenView';
 import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
+import { AboutModal } from './components/AboutModal';
+import { AppLogo } from './components/AppLogo';
 import { Report, Category } from './types';
-import { LogOut, Shield, HardHat, User, RefreshCw } from 'lucide-react';
+import { LogOut, RefreshCw, Info } from 'lucide-react';
 import api from './services/api';
 
 export function App() {
@@ -13,6 +15,7 @@ export function App() {
   const [reports, setReports] = useState<Report[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
 
   const fetchData = async () => {
     setRefreshing(true);
@@ -36,7 +39,6 @@ export function App() {
     }
   }, [user]);
 
-  // Jika belum login, tampilkan portal login khusus role
   if (!user && !loading) {
     return <LoginView />;
   }
@@ -51,20 +53,10 @@ export function App() {
 
   return (
     <div className="flex flex-col h-screen bg-slate-50 text-slate-900">
-      {/* Role-Aware Custom Navbar */}
+      {/* Header */}
       <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between z-20 shadow-xs">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center text-white font-black shadow-md ${
-              user?.role === 'admin'
-                ? 'bg-amber-600 shadow-amber-500/20'
-                : user?.role === 'officer'
-                ? 'bg-purple-600 shadow-purple-500/20'
-                : 'bg-blue-600 shadow-blue-500/20'
-            }`}
-          >
-            UP
-          </div>
+          <AppLogo size="md" className="shadow-md" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base font-black tracking-tight text-slate-800">UrbanPulse</h1>
@@ -88,8 +80,16 @@ export function App() {
           </div>
         </div>
 
-        {/* User Info & Switch Role Menu */}
-        <div className="flex items-center gap-3">
+        {/* Action Controls */}
+        <div className="flex items-center gap-2.5">
+          {/* Tombol About Modal */}
+          <button
+            onClick={() => setIsAboutOpen(true)}
+            className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
+          >
+            <Info size={14} className="text-blue-600" /> Tentang Sistem
+          </button>
+
           <button
             onClick={fetchData}
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
@@ -98,7 +98,7 @@ export function App() {
             <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
           </button>
 
-          {/* Quick Role Switcher for Testing Demo */}
+          {/* Quick Role Switcher */}
           <div className="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => loginAs('citizen')}
@@ -142,7 +142,7 @@ export function App() {
         </div>
       </header>
 
-      {/* Role-Specific Main View */}
+      {/* Main View */}
       <main className="flex-1 overflow-hidden flex flex-col">
         {user?.role === 'citizen' && (
           <CitizenView reports={reports} categories={categories} onRefresh={fetchData} />
@@ -154,6 +154,8 @@ export function App() {
           <OfficerView reports={reports} onRefresh={fetchData} />
         )}
       </main>
+
+      <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </div>
   );
 }

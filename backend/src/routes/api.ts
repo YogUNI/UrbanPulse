@@ -31,7 +31,6 @@ router.patch('/categories/:id', authenticateJwt, authorizeRoles('admin'), Catego
 // ============================================================================
 // 8.4 REPORT ROUTES (Core GIS System)
 // ============================================================================
-// Citizen & Public
 router.post('/reports', authenticateJwt, authorizeRoles('citizen', 'admin'), ReportController.createReport);
 router.get('/reports', ReportController.getReports);
 router.get('/reports/mine', authenticateJwt, authorizeRoles('citizen'), ReportController.getMyReports);
@@ -58,6 +57,8 @@ router.patch('/reports/:id/status', authenticateJwt, authorizeRoles('officer'), 
 // 8.5 ANALYTICS ROUTES (Admin)
 // ============================================================================
 router.get('/analytics/summary', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getSummary);
+router.get('/analytics/trends', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getTrends);
 router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getHotspots);
+router.get('/analytics/regions', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getRegions);
 
 export default router;

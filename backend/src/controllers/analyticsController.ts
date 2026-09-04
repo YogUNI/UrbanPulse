@@ -4,14 +4,12 @@ import { pool } from '../db/index.js';
 export class AnalyticsController {
   static async getSummary(req: Request, res: Response): Promise<void> {
     try {
-      // Total counts per status
       const statusCountsRes = await pool.query(`
         SELECT status, COUNT(*)::int AS count
         FROM reports
         GROUP BY status;
       `);
 
-      // Total counts per category
       const categoryCountsRes = await pool.query(`
         SELECT c.name AS category_name, COUNT(r.id)::int AS count
         FROM categories c
@@ -20,7 +18,6 @@ export class AnalyticsController {
         ORDER BY count DESC;
       `);
 
-      // Total resolved this month
       const resolvedThisMonthRes = await pool.query(`
         SELECT COUNT(*)::int AS count
         FROM reports
@@ -28,7 +25,6 @@ export class AnalyticsController {
           AND resolved_at >= DATE_TRUNC('month', CURRENT_DATE);
       `);
 
-      // Total reports
       const totalRes = await pool.query('SELECT COUNT(*)::int AS count FROM reports');
 
       res.json({
@@ -46,16 +42,58 @@ export class AnalyticsController {
     }
   }
 
+  static async getTrends(req: Request, res: Response): Promise<void> {
+    try {
+      const { category_id } = req.query;
+      let queryText = `
+        SELECT 
+          TO_CHAR(created_at, 'YYYY-MM') AS month,
+          COUNT(*)::int AS count
+        FROM reports
+      `;
+      const params: any[] = [];
+      if (category_id) {
+        queryText += ' WHERE category_id = $1';
+        params.push(category_id);
+      }
+      queryText += `
+        GROUP BY TO_CHAR(created_at, 'YYYY-MM')
+        ORDER BY month ASC
+        LIMIT 12;
+      `;
+      const result = await pool.query(queryText, params);
+      res.json({ success: true, data: result.rows, error: null });
+    } catch (error: any) {
+      res.status(500).json({ success: false, data: null, error: error.message });
+    }
+  }
+
   static async getHotspots(req: Request, res: Response): Promise<void> {
     try {
-      // Baca hasil clustering spasial dari analytics_results atau spatial aggregation
       const result = await pool.query(`
-        SELECT id, category_id, region, period_start, period_end, value_json, computed_at
+        SELECT id, region, period_start, period_end, value_json, computed_at
         FROM analytics_results
         ORDER BY computed_at DESC
-        LIMIT 10;
+        LIMIT 5;
       `);
+      res.json({ success: true, data: result.rows, error: null });
+    } catch (error: any) {
+      res.status(500).json({ success: false, data: null, error: error.message });
+    }
+  }
 
+  static async getRegions(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await pool.query(`
+        SELECT 
+          COALESCE(c.name, 'Umum') AS dominant_category,
+          COUNT(r.id)::int AS total_reports,
+          ROUND(AVG(EXTRACT(EPOCH FROM (r.resolved_at - r.verified_at))/3600)::numeric, 1) AS avg_hours_resolved
+        FROM reports r
+        JOIN categories c ON r.category_id = c.id
+        GROUP BY c.name
+        ORDER BY total_reports DESC;
+      `);
       res.json({ success: true, data: result.rows, error: null });
     } catch (error: any) {
       res.status(500).json({ success: false, data: null, error: error.message });
