@@ -819,10 +819,10 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                 </div>
               </div>
 
-              {/* Visual Texture Switcher */}
-              <div className="pt-2 border-t border-slate-800">
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5">
-                  Mode Visual Globe:
+              {/* Visual Texture Switcher & Mode Toggles */}
+              <div className="pt-2 border-t border-slate-800 space-y-2">
+                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                  Permukaan Bumi:
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                   <button
@@ -833,7 +833,8 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                         : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                     }`}
                   >
-                    <span>🌍 Satelit Siang</span>
+                    <span>🌍 Siang</span>
+                    {visualMode === 'satellite' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>}
                   </button>
 
                   <button
@@ -844,8 +845,107 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                         : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                     }`}
                   >
-                    <span>🌃 Lampu Malam</span>
+                    <span>🌃 Malam</span>
+                    {visualMode === 'night' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>}
                   </button>
+                </div>
+
+                {/* Layer & Feature Mode Toggles */}
+                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider pt-1">
+                  Kontrol Fitur & Mode:
+                </div>
+                <div className="space-y-1.5 text-[11px]">
+                  {/* Auto Rotate Toggle */}
+                  <button
+                    onClick={() => setAutoRotate((v) => !v)}
+                    className={`w-full px-2.5 py-1.5 rounded-xl font-semibold border flex items-center justify-between cursor-pointer transition ${
+                      autoRotate
+                        ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
+                        : 'bg-slate-800/80 text-slate-400 border-slate-700/70 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <RotateCw size={13} className={autoRotate ? 'animate-spin text-emerald-400' : 'text-slate-400'} />
+                      <span>Rotasi Otomatis</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold">
+                      <span className={`w-2 h-2 rounded-full ${autoRotate ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`}></span>
+                      <span>{autoRotate ? 'AKTIF' : 'MATI'}</span>
+                    </span>
+                  </button>
+
+                  {/* Hotspot Toggle */}
+                  <button
+                    onClick={() => setShowHotspots((v) => !v)}
+                    disabled={loadingHotspots}
+                    className={`w-full px-2.5 py-1.5 rounded-xl font-semibold border flex items-center justify-between cursor-pointer transition ${
+                      showHotspots
+                        ? 'bg-red-950/60 text-red-300 border-red-700/60'
+                        : 'bg-slate-800/80 text-slate-400 border-slate-700/70 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {loadingHotspots ? (
+                        <Loader2 size={13} className="animate-spin text-red-400" />
+                      ) : (
+                        <Flame size={13} className={showHotspots ? 'text-red-400' : 'text-slate-400'} />
+                      )}
+                      <span>Zona Hotspot DBSCAN</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold">
+                      <span className={`w-2 h-2 rounded-full ${showHotspots ? 'bg-red-400 animate-pulse' : 'bg-slate-600'}`}></span>
+                      <span>{showHotspots ? 'ON' : 'OFF'}</span>
+                    </span>
+                  </button>
+
+                  {/* Arcs Toggle */}
+                  <button
+                    onClick={() => setShowArcs((v) => !v)}
+                    className={`w-full px-2.5 py-1.5 rounded-xl font-semibold border flex items-center justify-between cursor-pointer transition ${
+                      showArcs
+                        ? 'bg-indigo-950/60 text-indigo-300 border-indigo-700/60'
+                        : 'bg-slate-800/80 text-slate-400 border-slate-700/70 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Activity size={13} className={showArcs ? 'text-indigo-400' : 'text-slate-400'} />
+                      <span>Koneksi Arcs 3D</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold">
+                      <span className={`w-2 h-2 rounded-full ${showArcs ? 'bg-indigo-400 animate-pulse' : 'bg-slate-600'}`}></span>
+                      <span>{showArcs ? 'ON' : 'OFF'}</span>
+                    </span>
+                  </button>
+
+                  {/* Labels Toggle */}
+                  <button
+                    onClick={() => setShowLabels((v) => !v)}
+                    className={`w-full px-2.5 py-1.5 rounded-xl font-semibold border flex items-center justify-between cursor-pointer transition ${
+                      showLabels
+                        ? 'bg-sky-950/60 text-sky-300 border-sky-700/60'
+                        : 'bg-slate-800/80 text-slate-400 border-slate-700/70 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Compass size={13} className={showLabels ? 'text-sky-400' : 'text-slate-400'} />
+                      <span>Label Kota & Alamat</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold">
+                      <span className={`w-2 h-2 rounded-full ${showLabels ? 'bg-sky-400 animate-pulse' : 'bg-slate-600'}`}></span>
+                      <span>{showLabels ? 'ON' : 'OFF'}</span>
+                    </span>
+                  </button>
+
+                  {/* Quick Dive to 2D Satellite Street View */}
+                  {onSwitchTo2D && (
+                    <button
+                      onClick={handleDockSwitchTo2D}
+                      className="w-full mt-1 px-2.5 py-2 rounded-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-600/30 border border-blue-400 flex items-center justify-center gap-1.5 cursor-pointer transition text-[11px]"
+                    >
+                      <Layers size={13} />
+                      <span>🛰️ Satelit Google Earth (Detail Jalan)</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

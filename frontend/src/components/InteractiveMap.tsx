@@ -182,6 +182,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 } : null
   );
 
+  // Sync initialCenter when transitioning from 3D Globe with new target coordinate
+  useEffect(() => {
+    if (initialCenter) {
+      setFlyTarget({ lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 });
+      setUserLocation({ lat: initialCenter.lat, lng: initialCenter.lng });
+    }
+  }, [initialCenter]);
+
   // Hotspot Clusters state (DBSCAN)
   const [showHotspots, setShowHotspots] = useState(false);
   const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);

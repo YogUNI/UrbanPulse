@@ -110,8 +110,19 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/80 p-4 animate-in fade-in duration-150"
+      style={{ isolation: 'isolate' }}
+    >
+      <div
+        className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+        style={{
+          contain: 'content',
+          transform: 'translateZ(0)',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+        }}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-blue-50/70 to-slate-50">
           <div className="flex items-center gap-2.5">

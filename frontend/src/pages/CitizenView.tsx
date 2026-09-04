@@ -358,12 +358,48 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           </div>
         )}
 
-        {/* Atmospheric Dive & Lift Transition Overlay */}
+        {/* Atmospheric Dive & Lift Transition Overlay (Zero-blur for maximum 120 FPS GPU composite) */}
         {isTransitioning && (
-          <div className="absolute inset-0 z-[480] pointer-events-none bg-radial from-blue-400/20 via-blue-900/40 to-slate-950/70 backdrop-blur-xs animate-in fade-in duration-500"></div>
+          <div className="absolute inset-0 z-[480] pointer-events-none bg-radial from-blue-400/20 via-blue-900/40 to-slate-950/70 animate-in fade-in duration-500"></div>
         )}
 
-        {mapMode === '3d' ? (
+        {/* 2D Satellite / Street Map (Pre-mounted in background for instant 120 FPS transition) */}
+        <div
+          className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+            mapMode === '2d'
+              ? 'opacity-100 z-10 pointer-events-auto'
+              : 'opacity-0 z-0 pointer-events-none'
+          }`}
+          style={{ willChange: 'opacity' }}
+        >
+          <InteractiveMap
+            reports={filteredReports}
+            pickerMode={pickerMode}
+            selectedCoord={selectedCoord}
+            onCoordSelect={handleCoordSelect}
+            onRefreshReports={onRefresh}
+            onOpenDiscussion={(rep) => {
+              setDiscussionReport(rep);
+              setIsDiscussionOpen(true);
+            }}
+            onSwitchTo3D={() => {
+              setIsTransitioning(true);
+              setMapMode('3d');
+              setTimeout(() => setIsTransitioning(false), 700);
+            }}
+            initialCenter={transitionTarget}
+          />
+        </div>
+
+        {/* 3D WebGL Satellite Globe (Pre-mounted to eliminate WebGL shader recompilation & context loss) */}
+        <div
+          className={`absolute inset-0 transition-all duration-700 ease-in-out ${
+            mapMode === '3d'
+              ? 'opacity-100 scale-100 z-20 pointer-events-auto'
+              : 'opacity-0 scale-105 z-0 pointer-events-none'
+          }`}
+          style={{ willChange: 'opacity, transform' }}
+        >
           <GlobeMap
             reports={filteredReports}
             pickerMode={pickerMode}
@@ -378,28 +414,10 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               if (target) setTransitionTarget(target);
               setIsTransitioning(true);
               setMapMode('2d');
-              setTimeout(() => setIsTransitioning(false), 900);
+              setTimeout(() => setIsTransitioning(false), 700);
             }}
           />
-        ) : (
-          <InteractiveMap
-            reports={filteredReports}
-            pickerMode={pickerMode}
-            selectedCoord={selectedCoord}
-            onCoordSelect={handleCoordSelect}
-            onRefreshReports={onRefresh}
-            onOpenDiscussion={(rep) => {
-              setDiscussionReport(rep);
-              setIsDiscussionOpen(true);
-            }}
-            onSwitchTo3D={() => {
-              setIsTransitioning(true);
-              setMapMode('3d');
-              setTimeout(() => setIsTransitioning(false), 900);
-            }}
-            initialCenter={transitionTarget}
-          />
-        )}
+        </div>
 
         {/* FAB */}
         <div className="absolute bottom-6 right-6 z-[400]">
