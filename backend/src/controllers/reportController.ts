@@ -206,7 +206,7 @@ export class ReportController {
           u.name AS reporter_name,
           o.name AS officer_name,
           COALESCE(
-            (SELECT json_agg(rp.url) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
+            (SELECT json_agg(rp.url ORDER BY rp.uploaded_at ASC) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
           ) AS photo_urls
         FROM reports r
         JOIN categories c ON r.category_id = c.id
@@ -252,7 +252,7 @@ export class ReportController {
           u.name AS reporter_name,
           o.name AS officer_name,
           COALESCE(
-            (SELECT json_agg(rp.url) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
+            (SELECT json_agg(rp.url ORDER BY rp.uploaded_at ASC) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
           ) AS photo_urls
         FROM reports r
         JOIN categories c ON r.category_id = c.id
@@ -295,7 +295,7 @@ export class ReportController {
           c.name AS category_name,
           o.name AS officer_name,
           COALESCE(
-            (SELECT json_agg(rp.url) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
+            (SELECT json_agg(rp.url ORDER BY rp.uploaded_at ASC) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
           ) AS photo_urls
         FROM reports r
         JOIN categories c ON r.category_id = c.id
@@ -334,7 +334,7 @@ export class ReportController {
           c.name AS category_name,
           u.name AS reporter_name,
           COALESCE(
-            (SELECT json_agg(rp.url) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
+            (SELECT json_agg(rp.url ORDER BY rp.uploaded_at ASC) FROM report_photos rp WHERE rp.report_id = r.id), '[]'::json
           ) AS photo_urls
         FROM reports r
         JOIN categories c ON r.category_id = c.id

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { BeforeAfterGallery } from '../components/BeforeAfterGallery';
 
 type FilterTab = 'active' | 'done';
 
@@ -221,19 +222,9 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ onRefresh }) => {
 
                   <p className="text-xs text-slate-500 line-clamp-2">{task.description}</p>
 
-                  {/* Reporter photo */}
+                  {/* Photo Documentation: Single photo for active tasks or Before/After for resolved */}
                   {task.photo_urls && task.photo_urls.length > 0 && (
-                    <div className="rounded-xl overflow-hidden border border-slate-100">
-                      <img
-                        src={task.photo_urls[0]}
-                        alt="Foto laporan"
-                        className="w-full h-32 object-cover"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      />
-                      <div className="px-3 py-1.5 bg-slate-50 text-[10px] text-slate-500 font-semibold">
-                        📷 Foto laporan dari warga
-                      </div>
-                    </div>
+                    <BeforeAfterGallery photoUrls={task.photo_urls} title={task.title} />
                   )}
 
                   {/* Location info */}

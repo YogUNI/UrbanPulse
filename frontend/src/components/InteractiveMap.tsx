@@ -5,6 +5,7 @@ import { Report, ReportStatus } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThumbsUp, Navigation, Loader2, MessageSquare } from 'lucide-react';
+import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
 export const getStatusColor = (status: ReportStatus): string => {
@@ -333,18 +334,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     </p>
                   </div>
 
-                  {/* Photo preview */}
+                  {/* Photo preview with Before vs After comparison if resolved */}
                   {report.photo_urls && report.photo_urls.length > 0 && (
-                    <div className="rounded-xl overflow-hidden border border-slate-100 shadow-xs">
-                      <img
-                        src={report.photo_urls[0]}
-                        alt="Foto laporan"
-                        className="w-full h-28 object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    </div>
+                    <BeforeAfterGallery photoUrls={report.photo_urls} title={report.title} />
                   )}
 
                   {/* Footer: confirm button + count + discussion */}
