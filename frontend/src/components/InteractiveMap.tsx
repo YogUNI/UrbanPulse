@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle } from 'react-leaflet';
+import React, { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Report, ReportStatus } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2 } from 'lucide-react';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
 export const getStatusColor = (status: ReportStatus): string => {
@@ -53,22 +53,38 @@ const pinPickerIcon = L.divIcon({
   className: 'pin-picker-marker',
   html: `
     <div style="
-      width: 30px; height: 30px;
+      width: 32px; height: 32px;
       background-color: #2563eb;
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
       border: 3px solid #ffffff;
-      box-shadow: 0 4px 10px rgba(37,99,235,0.5);
+      box-shadow: 0 6px 14px rgba(37,99,235,0.55);
       display: flex; align-items: center; justify-content: center;
     ">
-      <div style="transform:rotate(45deg); width:7px; height:7px; background:#fff; border-radius:50%;"></div>
+      <div style="transform:rotate(45deg); width:8px; height:8px; background:#fff; border-radius:50%;"></div>
     </div>
   `,
-  iconSize: [30, 30],
-  iconAnchor: [15, 30],
+  iconSize: [32, 32],
+  iconAnchor: [16, 32],
 });
 
-// ─── Location Picker ────────────────────────────────────────────────────────
+// GPS Current User Marker Icon
+const userGpsIcon = L.divIcon({
+  className: 'user-gps-marker',
+  html: `
+    <div style="
+      width: 18px; height: 18px;
+      background-color: #0284c7;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 5px rgba(2,132,199,0.35), 0 3px 8px rgba(0,0,0,0.3);
+    "></div>
+  `,
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+
+// ─── Location Picker Map Event ──────────────────────────────────────────────
 const LocationPicker: React.FC<{
   pickerMode: boolean;
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
@@ -83,6 +99,22 @@ const LocationPicker: React.FC<{
   return null;
 };
 
+// ─── Map Fly-To Helper Controller ──────────────────────────────────────────
+const MapController: React.FC<{
+  targetCoord: { lat: number; lng: number; zoom?: number } | null;
+}> = ({ targetCoord }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (targetCoord) {
+      map.flyTo([targetCoord.lat, targetCoord.lng], targetCoord.zoom || 16, {
+        duration: 1.4,
+        easeLinearity: 0.25,
+      });
+    }
+  }, [targetCoord, map]);
+  return null;
+};
+
 // ─── Map Legend ─────────────────────────────────────────────────────────────
 const MapLegend: React.FC = () => {
   const items = [
@@ -94,17 +126,17 @@ const MapLegend: React.FC = () => {
     { label: 'Ditolak', color: '#6b7280' },
   ];
   return (
-    <div className="absolute bottom-5 left-3 z-[400] bg-white/90 backdrop-blur-sm rounded-xl shadow-md border border-slate-200 px-3 py-2 space-y-1">
-      <div className="text-[9px] font-bold uppercase text-slate-500 tracking-wider mb-1.5">
+    <div className="absolute bottom-5 left-3 z-[400] bg-white/95 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/80 px-3.5 py-2.5 space-y-1.5 pointer-events-auto">
+      <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-1">
         Status Laporan
       </div>
       {items.map((item) => (
-        <div key={item.label} className="flex items-center gap-1.5">
+        <div key={item.label} className="flex items-center gap-2">
           <div
-            className="w-2.5 h-2.5 rounded-full border border-white shadow-sm flex-shrink-0"
+            className="w-2.5 h-2.5 rounded-full border border-white shadow-xs flex-shrink-0"
             style={{ backgroundColor: item.color }}
           />
-          <span className="text-[10px] font-medium text-slate-600">{item.label}</span>
+          <span className="text-[11px] font-semibold text-slate-700">{item.label}</span>
         </div>
       ))}
     </div>
@@ -132,6 +164,48 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const { showToast } = useToast();
   const defaultCenter: [number, number] = [-6.175392, 106.827153];
 
+  // GPS User location state
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      showToast('Browser Anda tidak mendukung deteksi lokasi (GPS)', 'error');
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const coords = { lat: latitude, lng: longitude, accuracy };
+        setUserLocation(coords);
+        setFlyTarget({ lat: latitude, lng: longitude, zoom: 16 });
+        setLocating(false);
+        showToast('📍 Lokasi Anda berhasil ditemukan!', 'success');
+
+        // Jika sedang dalam mode buat laporan (picker), langsung pasang titik di GPS pengguna
+        if (pickerMode && onCoordSelect) {
+          onCoordSelect({ lat: latitude, lng: longitude });
+        }
+      },
+      (err) => {
+        setLocating(false);
+        let msg = 'Gagal mengakses GPS';
+        if (err.code === err.PERMISSION_DENIED) {
+          msg = 'Izin akses lokasi ditolak di browser Anda.';
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          msg = 'Sinyal lokasi tidak tersedia.';
+        } else if (err.code === err.TIMEOUT) {
+          msg = 'Waktu permintaan lokasi habis.';
+        }
+        showToast(msg, 'warning');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
   const handleConfirm = async (reportId: string) => {
     try {
       const res = await api.post(`/reports/${reportId}/confirm`);
@@ -158,6 +232,35 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         />
 
         <LocationPicker pickerMode={pickerMode} onCoordSelect={onCoordSelect} />
+        <MapController targetCoord={flyTarget} />
+
+        {/* User GPS Pin + Accuracy Circle */}
+        {userLocation && (
+          <>
+            <Marker position={[userLocation.lat, userLocation.lng]} icon={userGpsIcon}>
+              <Popup>
+                <div className="text-xs font-bold text-slate-800">
+                  📍 Posisi Anda Saat Ini
+                  <div className="text-[10px] text-slate-500 font-normal mt-0.5">
+                    Akurasi GPS: ~{Math.round(userLocation.accuracy || 15)} meter
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+            {userLocation.accuracy && (
+              <Circle
+                center={[userLocation.lat, userLocation.lng]}
+                radius={userLocation.accuracy}
+                pathOptions={{
+                  color: '#0284c7',
+                  fillColor: '#38bdf8',
+                  fillOpacity: 0.12,
+                  weight: 1,
+                }}
+              />
+            )}
+          </>
+        )}
 
         {/* Picked location pin + 50m dedup buffer */}
         {selectedCoord && (
@@ -177,10 +280,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               center={[selectedCoord.lat, selectedCoord.lng]}
               radius={50}
               pathOptions={{
-                color: '#3b82f6',
+                color: '#2563eb',
                 fillColor: '#60a5fa',
-                fillOpacity: 0.15,
-                dashArray: '5 4',
+                fillOpacity: 0.18,
+                dashArray: '6 4',
+                weight: 2,
               }}
             />
           </>
@@ -202,12 +306,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 },
               }}
             >
-              <Popup minWidth={220}>
-                <div className="p-1 space-y-2">
+              <Popup minWidth={240}>
+                <div className="p-1 space-y-2.5">
                   {/* Status + Category */}
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full text-white"
+                      className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full text-white"
                       style={{ backgroundColor: getStatusColor(report.status) }}
                     >
                       {STATUS_LABEL[report.status] || report.status}
@@ -219,19 +323,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
                   {/* Title + Description */}
                   <div>
-                    <h4 className="font-bold text-slate-800 text-sm leading-tight mb-0.5">
+                    <h4 className="font-bold text-slate-800 text-sm leading-tight mb-1">
                       {report.title}
                     </h4>
-                    <p className="text-xs text-slate-500 line-clamp-2">{report.description}</p>
+                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                      {report.description}
+                    </p>
                   </div>
 
                   {/* Photo preview */}
                   {report.photo_urls && report.photo_urls.length > 0 && (
-                    <div className="rounded-lg overflow-hidden border border-slate-100">
+                    <div className="rounded-xl overflow-hidden border border-slate-100 shadow-xs">
                       <img
                         src={report.photo_urls[0]}
                         alt="Foto laporan"
-                        className="w-full h-24 object-cover"
+                        className="w-full h-28 object-cover"
                         onError={(e) => {
                           (e.target as HTMLImageElement).style.display = 'none';
                         }}
@@ -240,15 +346,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   )}
 
                   {/* Footer: confirm button + count */}
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-                    <span className="flex items-center gap-1 text-xs font-bold text-slate-600">
-                      <ThumbsUp size={12} className="text-blue-500" />
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
+                    <span className="flex items-center gap-1 text-xs font-bold text-slate-700">
+                      <ThumbsUp size={13} className="text-blue-500" />
                       {report.confirmation_count} warga
                     </span>
                     {report.status === 'pending' || report.status === 'under_review' ? (
                       <button
                         onClick={() => handleConfirm(report.id)}
-                        className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer transition"
+                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer transition shadow-xs"
                       >
                         + Konfirmasi
                       </button>
@@ -260,6 +366,28 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           );
         })}
       </MapContainer>
+
+      {/* Floating GPS Locate Button (Top-Right under Leaflet zoom) */}
+      <div className="absolute top-4 right-4 z-[400] flex flex-col gap-2">
+        <button
+          onClick={handleLocateMe}
+          disabled={locating}
+          className="px-3.5 py-2.5 bg-white/95 backdrop-blur-sm hover:bg-white text-slate-700 hover:text-blue-600 rounded-2xl shadow-md border border-slate-200/80 font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
+          title="Gunakan Lokasi GPS Saya"
+        >
+          {locating ? (
+            <>
+              <Loader2 size={16} className="animate-spin text-blue-600" />
+              <span>Mencari GPS...</span>
+            </>
+          ) : (
+            <>
+              <Navigation size={16} className="text-blue-600" />
+              <span>Lokasi Saya</span>
+            </>
+          )}
+        </button>
+      </div>
 
       {/* Map Legend */}
       <MapLegend />
