@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import Globe, { GlobeInstance } from 'globe.gl';
 import * as THREE from 'three';
 import { Report, ReportStatus, HotspotCluster } from '../types';
@@ -18,7 +18,12 @@ import {
   MapPin,
   TrendingUp,
   Map as MapIcon,
-  Globe as GlobeIcon
+  Globe as GlobeIcon,
+  Search,
+  Compass,
+  Sparkles,
+  Layers,
+  Check
 } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
@@ -44,74 +49,42 @@ export const STATUS_LABEL: Record<string, string> = {
   rejected: 'Ditolak',
 };
 
-// ─── Procedural Texture Generators (Zero-latency fallback & aesthetic) ──────
-function createProceduralTexture(theme: 'pearl' | 'cyber'): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  const isPearl = theme === 'pearl';
-
-  // Base background
-  if (isPearl) {
-    // Elegant off-white / light pearl gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, '#f8fafc');
-    grad.addColorStop(0.5, '#eef2f6');
-    grad.addColorStop(1, '#f1f5f9');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  } else {
-    // Cyber deep navy
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, '#040814');
-    grad.addColorStop(0.5, '#0a1128');
-    grad.addColorStop(1, '#050a18');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
-  // Graticule: Longitude lines (every 15 degrees)
-  ctx.lineWidth = isPearl ? 1 : 0.8;
-  ctx.strokeStyle = isPearl ? 'rgba(148, 163, 184, 0.22)' : 'rgba(56, 189, 248, 0.16)';
-  for (let x = 0; x <= canvas.width; x += canvas.width / 24) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvas.height);
-    ctx.stroke();
-  }
-
-  // Graticule: Latitude lines (every 15 degrees)
-  for (let y = 0; y <= canvas.height; y += canvas.height / 12) {
-    const isEquator = Math.abs(y - canvas.height / 2) < 2;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.strokeStyle = isEquator
-      ? (isPearl ? 'rgba(99, 102, 241, 0.5)' : 'rgba(96, 165, 250, 0.55)')
-      : (isPearl ? 'rgba(148, 163, 184, 0.18)' : 'rgba(56, 189, 248, 0.12)');
-    ctx.lineWidth = isEquator ? 2 : 1;
-    ctx.stroke();
-  }
-
-  // Subtle dot matrix grid across globe
-  ctx.fillStyle = isPearl ? 'rgba(100, 116, 139, 0.18)' : 'rgba(56, 189, 248, 0.22)';
-  const stepX = canvas.width / 96;
-  const stepY = canvas.height / 48;
-  for (let x = 0; x < canvas.width; x += stepX) {
-    for (let y = 0; y < canvas.height; y += stepY) {
-      ctx.beginPath();
-      ctx.arc(x, y, isPearl ? 1.2 : 1.0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  return canvas.toDataURL('image/png');
+// ─── Global & Indonesian City Markers ───────────────────────────────────────
+interface CityMarker {
+  name: string;
+  lat: number;
+  lng: number;
+  size: number;
+  color: string;
+  isIndo?: boolean;
 }
 
-// ─── Component Props ────────────────────────────────────────────────────────
+const WORLD_CITIES: CityMarker[] = [
+  // Kepulauan Indonesia
+  { name: 'DKI Jakarta', lat: -6.2088, lng: 106.8456, size: 1.4, color: '#38bdf8', isIndo: true },
+  { name: 'Surabaya', lat: -7.2575, lng: 112.7521, size: 1.1, color: '#60a5fa', isIndo: true },
+  { name: 'Bandung', lat: -6.9175, lng: 107.6191, size: 1.1, color: '#60a5fa', isIndo: true },
+  { name: 'Medan', lat: 3.5952, lng: 98.6722, size: 1.1, color: '#60a5fa', isIndo: true },
+  { name: 'Semarang', lat: -6.9667, lng: 110.4167, size: 1.0, color: '#93c5fd', isIndo: true },
+  { name: 'Makassar', lat: -5.1477, lng: 119.4327, size: 1.1, color: '#60a5fa', isIndo: true },
+  { name: 'Palembang', lat: -2.9761, lng: 104.7754, size: 1.0, color: '#93c5fd', isIndo: true },
+  { name: 'Denpasar (Bali)', lat: -8.6705, lng: 115.2126, size: 1.2, color: '#38bdf8', isIndo: true },
+  { name: 'Yogyakarta', lat: -7.7956, lng: 110.3695, size: 1.0, color: '#93c5fd', isIndo: true },
+  { name: 'IKN Nusantara', lat: -0.9723, lng: 116.7088, size: 1.3, color: '#22c55e', isIndo: true },
+  { name: 'Balikpapan', lat: -1.2379, lng: 116.8529, size: 1.0, color: '#93c5fd', isIndo: true },
+  { name: 'Jayapura', lat: -2.5916, lng: 140.6690, size: 1.0, color: '#93c5fd', isIndo: true },
+  { name: 'Banda Aceh', lat: 5.5483, lng: 95.3238, size: 1.0, color: '#93c5fd', isIndo: true },
+  // Hub Internasional
+  { name: 'Singapura', lat: 1.3521, lng: 103.8198, size: 1.0, color: '#cbd5e1' },
+  { name: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869, size: 1.0, color: '#cbd5e1' },
+  { name: 'Tokyo', lat: 35.6762, lng: 139.6503, size: 1.1, color: '#cbd5e1' },
+  { name: 'Sydney', lat: -33.8688, lng: 151.2093, size: 1.0, color: '#cbd5e1' },
+  { name: 'London', lat: 51.5074, lng: -0.1278, size: 1.1, color: '#cbd5e1' },
+  { name: 'New York', lat: 40.7128, lng: -74.0060, size: 1.1, color: '#cbd5e1' },
+];
+
+export type GlobeTextureMode = 'satellite' | 'night' | 'polygonal';
+
 export interface GlobeMapProps {
   reports: Report[];
   onSelectReport?: (report: Report) => void;
@@ -137,21 +110,40 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   const globeRef = useRef<GlobeInstance | null>(null);
   const { showToast } = useToast();
 
-  // Settings / Visual states
-  const [theme, setTheme] = useState<'pearl' | 'cyber'>('pearl');
+  // Settings & Visual states
+  const [textureMode, setTextureMode] = useState<GlobeTextureMode>('satellite');
   const [autoRotate, setAutoRotate] = useState(true);
   const [showArcs, setShowArcs] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
   const [showHotspots, setShowHotspots] = useState(false);
   const [loadingHotspots, setLoadingHotspots] = useState(false);
   const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
+  const [countries, setCountries] = useState<any[]>([]);
+  const [hoveredCountry, setHoveredCountry] = useState<any | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [activeReport, setActiveReport] = useState<Report | null>(null);
   const [statsExpanded, setStatsExpanded] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  // Default coordinate: Jakarta / Indonesia center
+  // Default coordinate: Jakarta, Indonesia
   const DEFAULT_LAT = -6.2088;
   const DEFAULT_LNG = 106.8456;
+
+  // ─── Load Countries GeoJSON (Local 100% offline) ───────────────────────────
+  useEffect(() => {
+    fetch('/countries.geojson')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.features) {
+          setCountries(data.features);
+        }
+      })
+      .catch((err) => {
+        console.warn('Gagal memuat /countries.geojson lokal:', err);
+      });
+  }, []);
 
   // ─── Fetch DBSCAN Hotspots ────────────────────────────────────────────────
   useEffect(() => {
@@ -181,14 +173,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     }
   }, [showHotspots, hotspots.length, showToast]);
 
-  // ─── Calculate Dynamic Arcs ───────────────────────────────────────────────
+  // ─── Dynamic 3D Arcs (Curved Traveling Light Beams) ───────────────────────
   const arcsData = useMemo(() => {
     if (!showArcs || reports.length < 2) return [];
 
     const arcs: any[] = [];
     const validReports = reports.filter((r) => r.location?.coordinates);
 
-    // 1. Connect user location to nearest 3 reports if user location exists
+    // 1. Connect user location to nearest reports
     if (userLocation && validReports.length > 0) {
       validReports.slice(0, 3).forEach((r) => {
         const [lng, lat] = r.location.coordinates;
@@ -197,14 +189,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
           startLng: userLocation.lng,
           endLat: lat,
           endLng: lng,
-          color: theme === 'pearl' ? ['#6366f1', '#a855f7'] : ['#06b6d4', '#3b82f6'],
-          name: `Koneksi GPS ke: ${r.title}`,
+          color: ['#06b6d4', '#3b82f6'],
+          name: `GPS Warga ➔ ${r.title}`,
         });
       });
     }
 
-    // 2. Interconnect nearby reports or reports with same category
-    for (let i = 0; i < Math.min(validReports.length, 8); i++) {
+    // 2. Interconnect nearby reports across cities
+    for (let i = 0; i < Math.min(validReports.length, 10); i++) {
       const nextIdx = (i + 1) % validReports.length;
       const [lng1, lat1] = validReports[i].location.coordinates;
       const [lng2, lat2] = validReports[nextIdx].location.coordinates;
@@ -214,18 +206,15 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         startLng: lng1,
         endLat: lat2,
         endLng: lng2,
-        color:
-          theme === 'pearl'
-            ? ['rgba(99, 102, 241, 0.7)', 'rgba(168, 85, 247, 0.7)']
-            : ['rgba(56, 189, 248, 0.8)', 'rgba(139, 92, 246, 0.8)'],
+        color: ['rgba(99, 102, 241, 0.85)', 'rgba(168, 85, 247, 0.85)'],
         name: `${validReports[i].title} ⇄ ${validReports[nextIdx].title}`,
       });
     }
 
     return arcs;
-  }, [showArcs, reports, userLocation, theme]);
+  }, [showArcs, reports, userLocation]);
 
-  // ─── Calculate Hotspot Rings Data (DBSCAN) ────────────────────────────────
+  // ─── Hotspot Radar Rings (DBSCAN) ─────────────────────────────────────────
   const ringsData = useMemo(() => {
     if (!showHotspots || hotspots.length === 0) return [];
     return hotspots.map((hs) => ({
@@ -239,11 +228,11 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     }));
   }, [showHotspots, hotspots]);
 
-  // ─── Format HTML Markers for 3D Globe ─────────────────────────────────────
+  // ─── HTML Markers (Holographic / Glassmorphic Pins) ────────────────────────
   const htmlMarkersData = useMemo(() => {
     const data: any[] = [];
 
-    // 1. Report markers
+    // 1. Report Markers
     reports.forEach((r) => {
       if (!r.location?.coordinates) return;
       const [lng, lat] = r.location.coordinates;
@@ -252,55 +241,68 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         id: r.id,
         lat,
         lng,
-        altitude: 0.015,
+        altitude: 0.018,
         report: r,
       });
     });
 
-    // 2. User GPS marker
+    // 2. User GPS Marker
     if (userLocation) {
       data.push({
         type: 'user',
         id: 'user-gps',
         lat: userLocation.lat,
         lng: userLocation.lng,
-        altitude: 0.02,
+        altitude: 0.022,
       });
     }
 
-    // 3. Selected coordinate marker (when picking)
+    // 3. Coordinate Picker Marker
     if (selectedCoord) {
       data.push({
         type: 'picker',
         id: 'picked-coord',
         lat: selectedCoord.lat,
         lng: selectedCoord.lng,
-        altitude: 0.025,
+        altitude: 0.026,
       });
     }
 
     return data;
   }, [reports, userLocation, selectedCoord]);
 
-  // ─── Initialize Globe.gl ──────────────────────────────────────────────────
+  // ─── Initialize Globe Instance ────────────────────────────────────────────
   useEffect(() => {
     if (!containerRef.current) return;
 
     const width = containerRef.current.clientWidth;
     const height = containerRef.current.clientHeight;
 
-    const textureUrl = createProceduralTexture(theme);
+    // Pick texture according to mode
+    let globeImg = '/textures/earth-blue-marble.jpg';
+    let bumpImg = '/textures/earth-topology.png';
+    let bgImg: string | null = '/textures/night-sky.png';
 
-    // Construct Globe instance
+    if (textureMode === 'night') {
+      globeImg = '/textures/earth-night.jpg';
+      bumpImg = '/textures/earth-topology.png';
+      bgImg = '/textures/night-sky.png';
+    } else if (textureMode === 'polygonal') {
+      globeImg = '';
+      bumpImg = '';
+      bgImg = '/textures/night-sky.png';
+    }
+
     const globe = new (Globe as any)(containerRef.current)
       .width(width)
       .height(height)
-      .globeImageUrl(textureUrl)
-      .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
-      .backgroundColor(theme === 'pearl' ? '#f8fafc' : '#040814')
+      .globeImageUrl(globeImg)
+      .bumpImageUrl(bumpImg)
+      .backgroundImageUrl(bgImg)
+      .backgroundColor('#020617')
       .showAtmosphere(true)
-      .atmosphereColor(theme === 'pearl' ? '#818cf8' : '#38bdf8')
-      .atmosphereAltitude(theme === 'pearl' ? 0.18 : 0.25);
+      .atmosphereColor('#38bdf8')
+      .atmosphereAltitude(0.22);
 
     globeRef.current = globe;
 
@@ -312,13 +314,13 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       controls.enableDamping = true;
       controls.dampingFactor = 0.05;
       controls.minDistance = 140;
-      controls.maxDistance = 600;
+      controls.maxDistance = 650;
     }
 
-    // Set initial Camera position focused on Indonesia
+    // Focus camera on Indonesia initially
     globe.pointOfView({ lat: DEFAULT_LAT, lng: DEFAULT_LNG, altitude: 2.2 }, 0);
 
-    // Globe Click Handler (for location picker)
+    // Globe Click Handler (for coordinate picker)
     globe.onGlobeClick(({ lat, lng }: { lat: number; lng: number }) => {
       if (pickerMode && onCoordSelect) {
         onCoordSelect({ lat, lng });
@@ -326,14 +328,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       }
     });
 
-    // Custom Lighting in Scene
+    // Custom Three.js Lighting
     const scene = globe.scene();
     if (scene) {
-      const ambientLight = new THREE.AmbientLight(theme === 'pearl' ? 0xffffff : 0x38bdf8, theme === 'pearl' ? 1.4 : 0.6);
+      const ambientLight = new THREE.AmbientLight(0xffffff, textureMode === 'night' ? 0.9 : 1.3);
       scene.add(ambientLight);
 
-      const dirLight = new THREE.DirectionalLight(0xffffff, theme === 'pearl' ? 1.8 : 1.2);
-      dirLight.position.set(100, 200, 150);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      dirLight.position.set(150, 200, 150);
       scene.add(dirLight);
     }
 
@@ -356,9 +358,9 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         }
       }
     };
-  }, [theme]);
+  }, [textureMode]);
 
-  // ─── Update Visual Layers on State Changes ────────────────────────────────
+  // ─── Update Layers on Prop / State Changes ────────────────────────────────
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe) return;
@@ -369,7 +371,64 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       controls.autoRotate = autoRotate;
     }
 
-    // 2. Arcs Layer
+    // 2. 3D Country Polygons Layer
+    if (countries.length > 0) {
+      globe
+        .polygonsData(countries)
+        .polygonGeoJsonGeometry((d: any) => d.geometry)
+        .polygonCapColor((d: any) => {
+          const isIndo = d.properties?.ADMIN === 'Indonesia';
+          const isHovered = hoveredCountry && hoveredCountry.properties?.ADMIN === d.properties?.ADMIN;
+
+          if (isHovered) return 'rgba(56, 189, 248, 0.45)';
+          if (isIndo) return 'rgba(37, 99, 235, 0.28)';
+          if (textureMode === 'polygonal') return 'rgba(148, 163, 184, 0.15)';
+          return 'rgba(255, 255, 255, 0.02)'; // subtle overlay on satellite/night
+        })
+        .polygonSideColor((d: any) => {
+          const isIndo = d.properties?.ADMIN === 'Indonesia';
+          return isIndo ? 'rgba(56, 189, 248, 0.6)' : 'rgba(148, 163, 184, 0.2)';
+        })
+        .polygonStrokeColor((d: any) => {
+          const isIndo = d.properties?.ADMIN === 'Indonesia';
+          return isIndo ? 'rgba(56, 189, 248, 0.9)' : 'rgba(203, 213, 225, 0.3)';
+        })
+        .polygonAltitude((d: any) => {
+          const isIndo = d.properties?.ADMIN === 'Indonesia';
+          const isHovered = hoveredCountry && hoveredCountry.properties?.ADMIN === d.properties?.ADMIN;
+          if (isHovered) return 0.04;
+          if (isIndo) return 0.025;
+          return 0.006;
+        })
+        .polygonCapCurvatureResolution(2)
+        .onPolygonHover((c: any) => setHoveredCountry(c || null))
+        .onPolygonClick((d: any) => {
+          if (d?.properties?.ADMIN) {
+            showToast(`🌐 Negara: ${d.properties.ADMIN}`, 'info');
+          }
+        });
+    }
+
+    // 3. City & Country Labels Layer
+    if (showLabels) {
+      globe
+        .labelsData(WORLD_CITIES)
+        .labelLat((d: any) => d.lat)
+        .labelLng((d: any) => d.lng)
+        .labelText((d: any) => d.name)
+        .labelSize((d: any) => d.size)
+        .labelDotRadius((d: any) => (d.isIndo ? 0.45 : 0.35))
+        .labelColor((d: any) => d.color)
+        .labelResolution(2)
+        .onLabelClick((d: any) => {
+          globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.9 }, 1200);
+          showToast(`📍 Terbang ke: ${d.name}`, 'info');
+        });
+    } else {
+      globe.labelsData([]);
+    }
+
+    // 4. Dynamic 3D Arcs Layer
     globe
       .arcsData(arcsData)
       .arcStartLat((d: any) => d.startLat)
@@ -377,13 +436,13 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .arcEndLat((d: any) => d.endLat)
       .arcEndLng((d: any) => d.endLng)
       .arcColor((d: any) => d.color)
-      .arcAltitude(0.22)
-      .arcStroke(1.4)
-      .arcDashLength(0.45)
+      .arcAltitude(0.24)
+      .arcStroke(1.5)
+      .arcDashLength(0.4)
       .arcDashGap(0.2)
       .arcDashAnimateTime(1800);
 
-    // 3. Rings Layer (Hotspots)
+    // 5. Hotspot Radar Rings Layer (DBSCAN)
     globe
       .ringsData(ringsData)
       .ringLat((d: any) => d.lat)
@@ -393,7 +452,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .ringPropagationSpeed((d: any) => d.propagationSpeed)
       .ringRepeatPeriod((d: any) => d.repeatPeriod);
 
-    // 4. HTML Elements Data (Pills / Hex Markers)
+    // 6. HTML Markers Data (Reports, GPS, Picker)
     globe
       .htmlElementsData(htmlMarkersData)
       .htmlLat((d: any) => d.lat)
@@ -416,47 +475,48 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
               flex-direction: column;
               align-items: center;
             ">
-              <!-- Holographic / Glass Pill Badge -->
+              <!-- Holographic Pill Badge -->
               <div style="
-                background: ${theme === 'pearl' ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.92)'};
-                border: 2px solid ${isSelected ? '#3b82f6' : color};
-                box-shadow: 0 4px 14px ${color}55, 0 1px 3px rgba(0,0,0,0.1);
+                background: rgba(15, 23, 42, 0.94);
+                border: 2px solid ${isSelected ? '#38bdf8' : color};
+                box-shadow: 0 4px 16px ${color}66, 0 0 8px rgba(0,0,0,0.5);
                 border-radius: 9999px;
                 padding: 4px 10px;
                 display: flex;
                 align-items: center;
                 gap: 6px;
-                backdrop-filter: blur(8px);
+                backdrop-filter: blur(10px);
               ">
                 <div style="
                   width: 8px; height: 8px;
                   border-radius: 50%;
                   background-color: ${color};
-                  box-shadow: 0 0 8px ${color};
+                  box-shadow: 0 0 10px ${color};
                 "></div>
                 <span style="
                   font-size: 11px;
                   font-weight: 800;
-                  color: ${theme === 'pearl' ? '#1e293b' : '#f8fafc'};
-                  max-width: 110px;
+                  color: #ffffff;
+                  max-width: 120px;
                   overflow: hidden;
                   text-overflow: ellipsis;
                   white-space: nowrap;
                 ">${report.title}</span>
               </div>
 
-              <!-- Marker Stalk pointing to coordinate -->
+              <!-- Marker Stalk & Surface Dot -->
               <div style="
                 width: 2px;
-                height: 10px;
+                height: 12px;
                 background: linear-gradient(to bottom, ${color}, transparent);
               "></div>
               <div style="
-                width: 6px;
-                height: 6px;
+                width: 7px;
+                height: 7px;
                 border-radius: 50%;
                 background-color: ${color};
-                box-shadow: 0 0 6px ${color};
+                box-shadow: 0 0 8px ${color};
+                border: 1.5px solid #fff;
               "></div>
             </div>
           `;
@@ -465,8 +525,8 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             e.stopPropagation();
             setActiveReport(report);
             if (onSelectReport) onSelectReport(report);
-            // Smooth zoom to report
-            globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.9 }, 1200);
+            // Fly smooth to report
+            globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.8 }, 1200);
           };
         } else if (d.type === 'user') {
           el.className = 'globe-user-pin pointer-events-none';
@@ -479,19 +539,19 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             ">
               <div style="
                 position: absolute;
-                width: 28px;
-                height: 28px;
+                width: 32px;
+                height: 32px;
                 border-radius: 50%;
-                background: rgba(2, 132, 199, 0.3);
+                background: rgba(56, 189, 248, 0.35);
                 animation: pulse 1.8s infinite;
               "></div>
               <div style="
-                width: 14px;
-                height: 14px;
+                width: 15px;
+                height: 15px;
                 border-radius: 50%;
                 background: #0284c7;
                 border: 2.5px solid #ffffff;
-                box-shadow: 0 0 12px #0284c7;
+                box-shadow: 0 0 14px #38bdf8;
               "></div>
             </div>
           `;
@@ -507,19 +567,19 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
               <div style="
                 background: #2563eb;
                 color: #ffffff;
-                padding: 4px 8px;
+                padding: 4px 9px;
                 border-radius: 8px;
                 font-size: 10px;
                 font-weight: 800;
-                box-shadow: 0 4px 12px rgba(37,99,235,0.6);
+                box-shadow: 0 4px 14px rgba(37,99,235,0.7);
                 border: 1.5px solid #ffffff;
                 white-space: nowrap;
               ">
-                📍 Titik Laporan
+                📍 Titik Laporan Terpilih
               </div>
               <div style="
                 width: 2px;
-                height: 12px;
+                height: 14px;
                 background: #2563eb;
               "></div>
               <div style="
@@ -535,24 +595,44 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
         return el;
       });
-  }, [arcsData, ringsData, htmlMarkersData, autoRotate, activeReport, theme, pickerMode, onSelectReport, onCoordSelect]);
+  }, [
+    countries,
+    hoveredCountry,
+    showLabels,
+    arcsData,
+    ringsData,
+    htmlMarkersData,
+    autoRotate,
+    textureMode,
+    activeReport,
+    pickerMode,
+    onSelectReport,
+    onCoordSelect,
+  ]);
 
   // ─── Camera Controls ──────────────────────────────────────────────────────
   const handleZoomIn = () => {
     if (!globeRef.current) return;
     const pov = globeRef.current.pointOfView();
-    globeRef.current.pointOfView({ altitude: Math.max(0.4, pov.altitude * 0.7) }, 400);
+    globeRef.current.pointOfView({ altitude: Math.max(0.35, pov.altitude * 0.7) }, 400);
   };
 
   const handleZoomOut = () => {
     if (!globeRef.current) return;
     const pov = globeRef.current.pointOfView();
-    globeRef.current.pointOfView({ altitude: Math.min(4.0, pov.altitude * 1.4) }, 400);
+    globeRef.current.pointOfView({ altitude: Math.min(4.5, pov.altitude * 1.4) }, 400);
   };
 
-  const handleResetView = () => {
+  const handleFocusIndonesia = () => {
     if (!globeRef.current) return;
-    globeRef.current.pointOfView({ lat: DEFAULT_LAT, lng: DEFAULT_LNG, altitude: 2.2 }, 1200);
+    globeRef.current.pointOfView({ lat: DEFAULT_LAT, lng: DEFAULT_LNG, altitude: 2.0 }, 1400);
+    showToast('🇮🇩 Fokus wilayah Nusantara / Indonesia', 'info');
+  };
+
+  const handleFocusGlobal = () => {
+    if (!globeRef.current) return;
+    globeRef.current.pointOfView({ lat: 20, lng: 0, altitude: 3.8 }, 1500);
+    showToast('🌍 Tampilan Global Seluruh Dunia', 'info');
   };
 
   const handleLocateMe = () => {
@@ -570,7 +650,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         showToast('📍 Lokasi GPS Anda berhasil ditemukan!', 'success');
 
         if (globeRef.current) {
-          globeRef.current.pointOfView({ lat: latitude, lng: longitude, altitude: 0.8 }, 1500);
+          globeRef.current.pointOfView({ lat: latitude, lng: longitude, altitude: 0.75 }, 1500);
         }
 
         if (pickerMode && onCoordSelect) {
@@ -591,7 +671,6 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       if (res.data.success) {
         showToast('Terima kasih! Suara konfirmasi Anda telah tercatat.', 'success');
         if (onRefreshReports) onRefreshReports();
-        // Update active report in-memory
         if (activeReport && activeReport.id === reportId) {
           setActiveReport({
             ...activeReport,
@@ -604,110 +683,222 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     }
   };
 
-  // Calculate quick stats
+  // Search / Jump to Location
+  const handleJumpToCity = (city: CityMarker) => {
+    if (!globeRef.current) return;
+    globeRef.current.pointOfView({ lat: city.lat, lng: city.lng, altitude: 0.8 }, 1300);
+    showToast(`📍 Meluncur ke ${city.name}`, 'info');
+    setIsSearchOpen(false);
+    setSearchQuery('');
+  };
+
+  const filteredSearchCities = useMemo(() => {
+    if (!searchQuery.trim()) return WORLD_CITIES;
+    return WORLD_CITIES.filter((c) =>
+      c.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery]);
+
+  // Statistics
   const totalReports = reports.length;
   const resolvedReports = reports.filter((r) => r.status === 'resolved').length;
   const inProgressReports = reports.filter((r) => r.status === 'in_progress' || r.status === 'verified').length;
   const resolutionRate = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
 
   return (
-    <div className={`relative w-full h-full overflow-hidden select-none ${theme === 'pearl' ? 'bg-slate-50' : 'bg-slate-950'}`}>
+    <div className="relative w-full h-full overflow-hidden select-none bg-[#020617]">
       {/* 3D WebGL Canvas Container */}
       <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-      {/* ── Top Left: Futuristic Glassmorphism Statistics Card (Matches Screenshot) ── */}
-      <div className="absolute top-4 left-4 z-20 pointer-events-auto max-w-[280px] sm:max-w-xs transition-all duration-300">
-        <div
-          className={`rounded-3xl p-4 shadow-2xl backdrop-blur-xl border transition-all duration-300 ${
-            theme === 'pearl'
-              ? 'bg-white/85 border-slate-200/90 text-slate-800'
-              : 'bg-slate-900/85 border-slate-800/90 text-white'
-          }`}
-        >
+      {/* ── Hovered Country Tooltip Badge (Top Center) ── */}
+      {hoveredCountry && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in zoom-in duration-200">
+          <div className="bg-slate-900/90 border border-blue-500/60 shadow-xl shadow-blue-500/20 backdrop-blur-xl px-4 py-1.5 rounded-full text-white flex items-center gap-2">
+            <GlobeIcon size={14} className="text-blue-400 animate-spin-slow" />
+            <span className="font-extrabold text-xs tracking-wider">
+              {hoveredCountry.properties?.ADMIN || 'Wilayah Internasional'}
+            </span>
+            {hoveredCountry.properties?.ISO_A2 && (
+              <span className="text-[10px] font-mono bg-blue-600/50 px-1.5 py-0.5 rounded text-blue-200">
+                {hoveredCountry.properties.ISO_A2}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Top Left: Glassmorphic Statistics & Navigation Card ── */}
+      <div className="absolute top-4 left-4 z-20 pointer-events-auto max-w-[300px] transition-all duration-300">
+        <div className="rounded-3xl p-4 shadow-2xl backdrop-blur-2xl border bg-slate-900/90 border-slate-800 text-white">
           {/* Header */}
-          <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/50 dark:border-slate-700/50">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
-                <GlobeIcon size={16} />
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+                <GlobeIcon size={17} />
               </div>
               <div>
-                <h3 className="text-xs font-black tracking-wider uppercase">UrbanPulse 3D</h3>
-                <span className="text-[10px] text-slate-400 font-medium">Monitoring Spasial Kota</span>
+                <h3 className="text-xs font-black tracking-wider uppercase flex items-center gap-1.5">
+                  <span>UrbanPulse 3D</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                </h3>
+                <span className="text-[10px] text-slate-400 font-medium">Bumi & GIS Kota Global</span>
               </div>
             </div>
             <button
               onClick={() => setStatsExpanded((v) => !v)}
-              className="text-xs text-slate-400 hover:text-blue-500 cursor-pointer p-1"
+              className="text-xs text-slate-400 hover:text-blue-400 cursor-pointer p-1"
             >
               {statsExpanded ? 'Tutup' : 'Buka'}
             </button>
           </div>
 
-          {/* Stats Body */}
+          {/* Body */}
           {statsExpanded && (
             <div className="pt-3 space-y-3">
+              {/* Quick Search & Jump to Location */}
+              <div className="relative">
+                <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-3 py-1.5 border border-slate-700/80 focus-within:border-blue-500 transition">
+                  <Search size={14} className="text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setIsSearchOpen(true);
+                    }}
+                    onFocus={() => setIsSearchOpen(true)}
+                    placeholder="Lompat ke kota / alamat..."
+                    className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-hidden font-medium"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        setIsSearchOpen(false);
+                      }}
+                      className="text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+
+                {/* Search Dropdown Results */}
+                {isSearchOpen && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-40 max-h-48 overflow-y-auto">
+                    {filteredSearchCities.map((city) => (
+                      <button
+                        key={city.name}
+                        onClick={() => handleJumpToCity(city)}
+                        className="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-blue-600/30 flex items-center justify-between border-b border-slate-800/50 cursor-pointer transition text-slate-200 hover:text-white"
+                      >
+                        <span className="flex items-center gap-2">
+                          <MapPin size={13} className={city.isIndo ? 'text-blue-400' : 'text-slate-400'} />
+                          {city.name}
+                        </span>
+                        {city.isIndo && (
+                          <span className="text-[9px] bg-blue-900/60 text-blue-300 font-mono px-1.5 py-0.5 rounded">
+                            ID
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Statistics */}
               <div>
                 <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
-                  Total Laporan Terpetakan
+                  Laporan Terpetakan
                 </div>
                 <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-2xl sm:text-3xl font-black tracking-tight text-blue-600 dark:text-blue-400">
+                  <span className="text-2xl font-black tracking-tight text-blue-400">
                     {totalReports.toLocaleString()}
                   </span>
-                  <span className="text-[11px] font-bold text-emerald-600 bg-emerald-100/70 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                  <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800/50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                     <TrendingUp size={11} /> {resolutionRate}% Tuntas
                   </span>
                 </div>
               </div>
 
-              {/* Status breakdown pill bars */}
+              {/* Progress bars */}
               <div className="space-y-1.5 pt-1">
-                <div className="flex justify-between text-[11px] font-medium">
-                  <span className="text-slate-500">Selesai Ditangani</span>
-                  <span className="font-bold text-emerald-600">{resolvedReports}</span>
+                <div className="flex justify-between text-[11px] font-medium text-slate-300">
+                  <span>Selesai Ditangani</span>
+                  <span className="font-bold text-emerald-400">{resolvedReports}</span>
                 </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                    className="bg-emerald-500 h-full rounded-full transition-all duration-500 shadow-xs shadow-emerald-400"
                     style={{ width: `${resolutionRate}%` }}
                   />
                 </div>
 
-                <div className="flex justify-between text-[11px] font-medium pt-1">
-                  <span className="text-slate-500">Sedang Dikerjakan</span>
-                  <span className="font-bold text-purple-600">{inProgressReports}</span>
+                <div className="flex justify-between text-[11px] font-medium text-slate-300 pt-1">
+                  <span>Sedang Dikerjakan</span>
+                  <span className="font-bold text-purple-400">{inProgressReports}</span>
                 </div>
               </div>
 
-              {/* Theme & Mode Quick Badges */}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200/50 dark:border-slate-800 text-[10px]">
-                <span className="text-slate-400 font-medium">Tema Visual:</span>
-                <button
-                  onClick={() => setTheme(theme === 'pearl' ? 'cyber' : 'pearl')}
-                  className="px-2.5 py-1 rounded-lg font-bold bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 cursor-pointer transition"
-                >
-                  {theme === 'pearl' ? '⚪ Pearl White' : '🌌 Cyber Navy'}
-                </button>
+              {/* Visual Texture Mode Switcher */}
+              <div className="pt-2 border-t border-slate-800">
+                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5">
+                  Tampilan Tekstur Bumi:
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                  <button
+                    onClick={() => setTextureMode('satellite')}
+                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
+                      textureMode === 'satellite'
+                        ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`}
+                  >
+                    <span>🌍 Satelit</span>
+                    <span className="text-[8px] opacity-75">Blue Marble</span>
+                  </button>
+
+                  <button
+                    onClick={() => setTextureMode('night')}
+                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
+                      textureMode === 'night'
+                        ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`}
+                  >
+                    <span>🌃 Malam</span>
+                    <span className="text-[8px] opacity-75">Lampu Kota</span>
+                  </button>
+
+                  <button
+                    onClick={() => setTextureMode('polygonal')}
+                    className={`px-2 py-1.5 rounded-xl font-bold cursor-pointer transition border flex flex-col items-center gap-0.5 ${
+                      textureMode === 'polygonal'
+                        ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`}
+                  >
+                    <span>🌐 Poligon</span>
+                    <span className="text-[8px] opacity-75">3D Negara</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* ── Top Right: Futuristic Floating Dock Controls (Matches Screenshot) ── */}
-      <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2.5 pointer-events-auto">
-        {/* Switch to 2D Street Map */}
+      {/* ── Top Right: Futuristic Floating Dock Controls ── */}
+      <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        {/* Switch to 2D Leaflet Street View */}
         {onSwitchTo2D && (
           <button
             onClick={onSwitchTo2D}
-            className={`px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl ${
-              theme === 'pearl'
-                ? 'bg-white/90 text-slate-800 border-slate-200 hover:bg-white'
-                : 'bg-slate-900/90 text-white border-slate-800 hover:bg-slate-900'
-            }`}
-            title="Beralih ke Peta Jalan 2D (Leaflet)"
+            className="px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl bg-slate-900/90 text-white border-slate-800 hover:bg-slate-800"
+            title="Beralih ke Peta Jalan 2D (Leaflet) untuk detail gang/jalan mikro"
           >
-            <MapIcon size={15} className="text-blue-600" />
+            <MapIcon size={15} className="text-blue-400" />
             <span>Peta 2D Detail</span>
           </button>
         )}
@@ -718,93 +909,100 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
           disabled={loadingHotspots}
           className={`px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl ${
             showHotspots
-              ? 'bg-red-600 text-white border-red-700 shadow-red-500/30 ring-2 ring-red-400'
-              : theme === 'pearl'
-              ? 'bg-white/90 text-slate-700 hover:text-red-600 border-slate-200 hover:bg-white'
-              : 'bg-slate-900/90 text-slate-200 hover:text-red-400 border-slate-800 hover:bg-slate-900'
+              ? 'bg-red-600 text-white border-red-500 shadow-red-500/30 ring-2 ring-red-400'
+              : 'bg-slate-900/90 text-slate-200 hover:text-red-400 border-slate-800 hover:bg-slate-800'
           }`}
-          title="Layer Klaster Hotspot Spasial (DBSCAN)"
+          title="Layer Klaster Hotspot Spasial DBSCAN (Cincin Radar Berdenyut)"
         >
           {loadingHotspots ? (
-            <Loader2 size={15} className="animate-spin text-red-500" />
+            <Loader2 size={15} className="animate-spin text-red-400" />
           ) : (
-            <Flame size={15} className={showHotspots ? 'text-white' : 'text-red-500'} />
+            <Flame size={15} className={showHotspots ? 'text-white' : 'text-red-400'} />
           )}
           <span>{showHotspots ? 'Hotspot: ON' : 'Zona Hotspot'}</span>
         </button>
 
-        {/* Arcs Toggle (Curved 3D Beziers from screenshot) */}
+        {/* Arcs Toggle (3D Curved Beziers) */}
         <button
           onClick={() => setShowArcs((v) => !v)}
           className={`px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl ${
             showArcs
-              ? 'bg-indigo-600 text-white border-indigo-700 shadow-indigo-500/30'
-              : theme === 'pearl'
-              ? 'bg-white/90 text-slate-700 hover:text-indigo-600 border-slate-200'
-              : 'bg-slate-900/90 text-slate-200 hover:text-indigo-400 border-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-500 shadow-indigo-500/30'
+              : 'bg-slate-900/90 text-slate-200 hover:text-indigo-400 border-slate-800 hover:bg-slate-800'
           }`}
-          title="Tampilkan Koneksi Arcs 3D Antar Laporan"
+          title="Koneksi Arcs 3D Antar Laporan dan Titik Warga"
         >
-          <Activity size={15} className={showArcs ? 'text-white' : 'text-indigo-500'} />
+          <Activity size={15} className={showArcs ? 'text-white' : 'text-indigo-400'} />
           <span>{showArcs ? 'Arcs: ON' : 'Koneksi Arcs'}</span>
+        </button>
+
+        {/* City & Country Labels Toggle */}
+        <button
+          onClick={() => setShowLabels((v) => !v)}
+          className={`px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl ${
+            showLabels
+              ? 'bg-blue-600 text-white border-blue-500 shadow-blue-500/30'
+              : 'bg-slate-900/90 text-slate-200 hover:text-blue-400 border-slate-800 hover:bg-slate-800'
+          }`}
+          title="Tampilkan Label Kota & Wilayah di Dunia"
+        >
+          <Compass size={15} className={showLabels ? 'text-white' : 'text-blue-400'} />
+          <span>{showLabels ? 'Label Kota: ON' : 'Label Kota'}</span>
         </button>
 
         {/* GPS Locate Me */}
         <button
           onClick={handleLocateMe}
           disabled={locating}
-          className={`px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl ${
-            theme === 'pearl'
-              ? 'bg-white/90 text-slate-800 hover:text-blue-600 border-slate-200 hover:bg-white'
-              : 'bg-slate-900/90 text-white hover:text-blue-400 border-slate-800 hover:bg-slate-900'
-          }`}
+          className="px-3.5 py-2 rounded-2xl shadow-xl border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl bg-slate-900/90 text-white hover:text-blue-400 border-slate-800 hover:bg-slate-800"
           title="Arahkan Globe ke Posisi GPS Saya"
         >
           {locating ? (
-            <Loader2 size={15} className="animate-spin text-blue-600" />
+            <Loader2 size={15} className="animate-spin text-blue-400" />
           ) : (
-            <Navigation size={15} className="text-blue-600" />
+            <Navigation size={15} className="text-blue-400" />
           )}
           <span>Lokasi Saya</span>
         </button>
 
-        {/* Vertical Zoom & Control Dock */}
-        <div
-          className={`flex flex-col rounded-2xl shadow-2xl border backdrop-blur-xl overflow-hidden mt-1 ${
-            theme === 'pearl'
-              ? 'bg-white/90 border-slate-200 text-slate-700'
-              : 'bg-slate-900/90 border-slate-800 text-white'
-          }`}
-        >
+        {/* Vertical Zoom & Preset Controls */}
+        <div className="flex flex-col rounded-2xl shadow-2xl border backdrop-blur-xl overflow-hidden mt-1 bg-slate-900/90 border-slate-800 text-white">
           <button
             onClick={handleZoomIn}
-            className="p-2.5 hover:bg-blue-500 hover:text-white transition cursor-pointer border-b border-slate-200/50 dark:border-slate-800"
+            className="p-2.5 hover:bg-blue-600 transition cursor-pointer border-b border-slate-800"
             title="Perbesar (Zoom In)"
           >
             <Plus size={16} />
           </button>
           <button
             onClick={handleZoomOut}
-            className="p-2.5 hover:bg-blue-500 hover:text-white transition cursor-pointer border-b border-slate-200/50 dark:border-slate-800"
+            className="p-2.5 hover:bg-blue-600 transition cursor-pointer border-b border-slate-800"
             title="Perkecil (Zoom Out)"
           >
             <Minus size={16} />
           </button>
           <button
             onClick={() => setAutoRotate((v) => !v)}
-            className={`p-2.5 transition cursor-pointer border-b border-slate-200/50 dark:border-slate-800 ${
-              autoRotate ? 'text-blue-600 bg-blue-50 dark:bg-blue-950/60' : 'hover:bg-blue-500 hover:text-white'
+            className={`p-2.5 transition cursor-pointer border-b border-slate-800 ${
+              autoRotate ? 'text-blue-400 bg-blue-950/60' : 'hover:bg-blue-600'
             }`}
             title="Putar Globe Otomatis (Auto-Rotate)"
           >
             <RotateCw size={16} className={autoRotate ? 'animate-spin' : ''} />
           </button>
           <button
-            onClick={handleResetView}
-            className="p-2.5 hover:bg-blue-500 hover:text-white transition cursor-pointer"
-            title="Reset Posisi (Indonesia)"
+            onClick={handleFocusIndonesia}
+            className="p-2.5 hover:bg-blue-600 transition cursor-pointer border-b border-slate-800"
+            title="Fokus Wilayah Indonesia"
           >
-            <MapPin size={16} />
+            <span className="text-xs font-black">ID</span>
+          </button>
+          <button
+            onClick={handleFocusGlobal}
+            className="p-2.5 hover:bg-blue-600 transition cursor-pointer"
+            title="Tampilan Global Seluruh Dunia"
+          >
+            <GlobeIcon size={16} />
           </button>
         </div>
       </div>
@@ -812,13 +1010,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       {/* ── Bottom Floating Card: Selected Report 3D Inspector ── */}
       {activeReport && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-lg pointer-events-auto animate-in fade-in slide-in-from-bottom-5 duration-300">
-          <div
-            className={`rounded-3xl p-4 shadow-2xl backdrop-blur-2xl border transition-all ${
-              theme === 'pearl'
-                ? 'bg-white/95 border-slate-200 text-slate-800'
-                : 'bg-slate-900/95 border-slate-800 text-white'
-            }`}
-          >
+          <div className="rounded-3xl p-4 shadow-2xl backdrop-blur-2xl border bg-slate-900/95 border-slate-800 text-white">
             {/* Header: Status badge, Category, Close button */}
             <div className="flex items-center justify-between gap-2 pb-2">
               <div className="flex items-center gap-2">
@@ -834,7 +1026,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
               </div>
               <button
                 onClick={() => setActiveReport(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer transition"
+                className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 cursor-pointer transition"
               >
                 <X size={15} />
               </button>
@@ -845,13 +1037,13 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
               <h4 className="font-black text-base leading-snug mb-1">
                 {activeReport.title}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
                 {activeReport.description}
               </p>
               {activeReport.location?.coordinates && (
-                <div className="flex items-center gap-1 mt-1.5 text-[11px] text-slate-400">
-                  <MapPin size={12} className="text-blue-500 flex-shrink-0" />
-                  <span className="font-mono">
+                <div className="flex items-center gap-1 mt-1.5 text-[11px] text-slate-400 font-mono">
+                  <MapPin size={12} className="text-blue-400 flex-shrink-0" />
+                  <span>
                     {activeReport.location.coordinates[1].toFixed(5)}, {activeReport.location.coordinates[0].toFixed(5)}
                   </span>
                 </div>
@@ -866,9 +1058,9 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             )}
 
             {/* Actions: Confirm / Upvote + Open Discussion */}
-            <div className="flex items-center justify-between border-t border-slate-200/60 dark:border-slate-800 mt-3 pt-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                <ThumbsUp size={14} className="text-blue-500" />
+            <div className="flex items-center justify-between border-t border-slate-800 mt-3 pt-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
+                <ThumbsUp size={14} className="text-blue-400" />
                 <span>{activeReport.confirmation_count || 0} warga mendukung</span>
               </div>
 
@@ -876,9 +1068,9 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                 {onOpenDiscussion && (
                   <button
                     onClick={() => onOpenDiscussion(activeReport)}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5"
                   >
-                    <MessageSquare size={13} className="text-blue-500" />
+                    <MessageSquare size={13} className="text-blue-400" />
                     <span>Diskusi</span>
                   </button>
                 )}
@@ -900,15 +1092,9 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
       {/* ── Bottom Left: Status Color Legend ── */}
       <div className="hidden sm:block absolute bottom-5 left-4 z-20 pointer-events-auto">
-        <div
-          className={`rounded-2xl px-3.5 py-2.5 shadow-lg border backdrop-blur-xl space-y-1.5 ${
-            theme === 'pearl'
-              ? 'bg-white/90 border-slate-200/80 text-slate-800'
-              : 'bg-slate-900/90 border-slate-800/80 text-white'
-          }`}
-        >
+        <div className="rounded-2xl px-3.5 py-2.5 shadow-lg border backdrop-blur-xl space-y-1.5 bg-slate-900/90 border-slate-800 text-white">
           <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-1">
-            Status Pin 3D
+            Status Pin Laporan
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             {[
@@ -924,7 +1110,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                   className="w-2.5 h-2.5 rounded-full border border-white shadow-xs flex-shrink-0"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                <span className="text-[10px] font-bold text-slate-300">
                   {item.label}
                 </span>
               </div>
