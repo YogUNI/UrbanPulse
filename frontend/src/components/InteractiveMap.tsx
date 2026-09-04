@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Globe as GlobeIcon } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -153,6 +153,7 @@ interface InteractiveMapProps {
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
   onRefreshReports?: () => void;
   onOpenDiscussion?: (report: Report) => void;
+  onSwitchTo3D?: () => void;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -163,6 +164,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onCoordSelect,
   onRefreshReports,
   onOpenDiscussion,
+  onSwitchTo3D,
 }) => {
   const { showToast } = useToast();
   const defaultCenter: [number, number] = [-6.175392, 106.827153];
@@ -461,8 +463,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         })}
       </MapContainer>
 
-      {/* Floating Controls: GPS Locate & DBSCAN Hotspot Toggle */}
+      {/* Floating Controls: 3D Switch, GPS Locate & DBSCAN Hotspot Toggle */}
       <div className="absolute top-4 right-4 z-[400] flex flex-col sm:flex-row gap-2">
+        {onSwitchTo3D && (
+          <button
+            onClick={onSwitchTo3D}
+            className="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl shadow-lg font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
+            title="Beralih ke Tampilan 3D Globe Immersive"
+          >
+            <GlobeIcon size={16} />
+            <span>3D Globe</span>
+          </button>
+        )}
         {/* Hotspot Layer Toggle */}
         <button
           onClick={() => setShowHotspots((prev) => !prev)}

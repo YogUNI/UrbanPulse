@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { InteractiveMap } from '../components/InteractiveMap';
+import { GlobeMap } from '../components/GlobeMap';
 import { CreateReportModal } from '../components/CreateReportModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ReportDiscussionModal } from '../components/ReportDiscussionModal';
@@ -52,6 +53,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCoord, setSelectedCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [pickerMode, setPickerMode] = useState(false);
+  const [mapMode, setMapMode] = useState<'3d' | '2d'>('3d');
 
   // Sidebar
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -354,17 +356,33 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           </div>
         )}
 
-        <InteractiveMap
-          reports={filteredReports}
-          pickerMode={pickerMode}
-          selectedCoord={selectedCoord}
-          onCoordSelect={handleCoordSelect}
-          onRefreshReports={onRefresh}
-          onOpenDiscussion={(rep) => {
-            setDiscussionReport(rep);
-            setIsDiscussionOpen(true);
-          }}
-        />
+        {mapMode === '3d' ? (
+          <GlobeMap
+            reports={filteredReports}
+            pickerMode={pickerMode}
+            selectedCoord={selectedCoord}
+            onCoordSelect={handleCoordSelect}
+            onRefreshReports={onRefresh}
+            onOpenDiscussion={(rep) => {
+              setDiscussionReport(rep);
+              setIsDiscussionOpen(true);
+            }}
+            onSwitchTo2D={() => setMapMode('2d')}
+          />
+        ) : (
+          <InteractiveMap
+            reports={filteredReports}
+            pickerMode={pickerMode}
+            selectedCoord={selectedCoord}
+            onCoordSelect={handleCoordSelect}
+            onRefreshReports={onRefresh}
+            onOpenDiscussion={(rep) => {
+              setDiscussionReport(rep);
+              setIsDiscussionOpen(true);
+            }}
+            onSwitchTo3D={() => setMapMode('3d')}
+          />
+        )}
 
         {/* FAB */}
         <div className="absolute bottom-6 right-6 z-[400]">
