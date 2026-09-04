@@ -6,6 +6,7 @@ import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
 import { AboutModal } from './components/AboutModal';
 import { AppLogo } from './components/AppLogo';
+import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
 import { LogOut, RefreshCw, Info } from 'lucide-react';
 import api from './services/api';
@@ -97,6 +98,9 @@ export function App() {
           >
             <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
           </button>
+
+          {/* In-App Notifications Bell */}
+          <NotificationBell />
 
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
             <div className="text-right hidden md:block">

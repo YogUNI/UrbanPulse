@@ -1,9 +1,10 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { AuthController } from '../controllers/authController.js';
 import { CategoryController } from '../controllers/categoryController.js';
 import { ReportController } from '../controllers/reportController.js';
 import { UserController } from '../controllers/userController.js';
 import { AnalyticsController } from '../controllers/analyticsController.js';
+import { NotificationController } from '../controllers/notificationController.js';
 import { authenticateJwt, authorizeRoles } from '../middleware/auth.js';
 
 const router = Router();
@@ -60,5 +61,12 @@ router.get('/analytics/summary', authenticateJwt, authorizeRoles('admin'), Analy
 router.get('/analytics/trends', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getTrends);
 router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getHotspots);
 router.get('/analytics/regions', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getRegions);
+
+// ============================================================================
+// 8.6 NOTIFICATION ROUTES (All authenticated users)
+// ============================================================================
+router.get('/notifications', authenticateJwt, NotificationController.getMyNotifications);
+router.patch('/notifications/:id/read', authenticateJwt, NotificationController.markAsRead);
+router.patch('/notifications/read-all', authenticateJwt, NotificationController.markAllAsRead);
 
 export default router;

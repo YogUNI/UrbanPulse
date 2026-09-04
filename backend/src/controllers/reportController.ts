@@ -1,6 +1,7 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { pool } from '../db/index.js';
 import { ReportService } from '../services/reportService.js';
+import { NotificationService } from '../services/notificationService.js';
 import { ReportStatus } from '../types/index.js';
 
 export class ReportController {
@@ -504,7 +505,7 @@ export class ReportController {
 
       await client.query('BEGIN');
 
-      const reportRes = await client.query('SELECT status FROM reports WHERE id = $1 FOR UPDATE', [id]);
+      const reportRes = await client.query('SELECT status, user_id, title FROM reports WHERE id = $1 FOR UPDATE', [id]);
       if (reportRes.rows.length === 0) {
         await client.query('ROLLBACK');
         res.status(404).json({ success: false, data: null, error: 'Laporan tidak ditemukan' });
@@ -512,6 +513,9 @@ export class ReportController {
       }
 
       const currentStatus: ReportStatus = reportRes.rows[0].status;
+      const reporterId = reportRes.rows[0].user_id;
+      const reportTitle = reportRes.rows[0].title;
+
       if (currentStatus !== 'pending' && currentStatus !== 'under_review') {
         await client.query('ROLLBACK');
         res.status(409).json({
@@ -541,6 +545,25 @@ export class ReportController {
       );
 
       await client.query('COMMIT');
+
+      // 🔔 Trigger in-app notifications
+      NotificationService.send({
+        userId: reporterId,
+        reportId: id,
+        title: 'Laporan Anda Terverifikasi! ✅',
+        message: `Laporan "${reportTitle}" telah diverifikasi oleh tim Admin dan dijadwalkan untuk penanganan.`,
+        type: 'status_change',
+      });
+
+      if (assigned_officer_id) {
+        NotificationService.send({
+          userId: assigned_officer_id,
+          reportId: id,
+          title: 'Tugas Lapangan Baru Ditugaskan 👷‍♂️',
+          message: `Anda ditugaskan menangani laporan: "${reportTitle}". Silakan cek portal tugas Anda.`,
+          type: 'assignment',
+        });
+      }
       res.json({ success: true, data: { message: 'Laporan berhasil diverifikasi' }, error: null });
     } catch (error: any) {
       await client.query('ROLLBACK');
@@ -567,7 +590,7 @@ export class ReportController {
 
       await client.query('BEGIN');
 
-      const reportRes = await client.query('SELECT status FROM reports WHERE id = $1 FOR UPDATE', [id]);
+      const reportRes = await client.query('SELECT status, user_id, title FROM reports WHERE id = $1 FOR UPDATE', [id]);
       if (reportRes.rows.length === 0) {
         await client.query('ROLLBACK');
         res.status(404).json({ success: false, data: null, error: 'Laporan tidak ditemukan' });
@@ -575,6 +598,9 @@ export class ReportController {
       }
 
       const currentStatus: ReportStatus = reportRes.rows[0].status;
+      const reporterId = reportRes.rows[0].user_id;
+      const reportTitle = reportRes.rows[0].title;
+
       if (currentStatus !== 'pending' && currentStatus !== 'under_review') {
         await client.query('ROLLBACK');
         res.status(409).json({
@@ -590,6 +616,15 @@ export class ReportController {
       await ReportService.recordStatusHistory(client, id, 'rejected', adminId, `Ditolak Admin: ${reason}`);
 
       await client.query('COMMIT');
+
+      // 🔔 Trigger in-app notification
+      NotificationService.send({
+        userId: reporterId,
+        reportId: id,
+        title: 'Status Laporan: Ditolak ⚠️',
+        message: `Laporan "${reportTitle}" tidak dapat diproses dengan alasan: "${reason}".`,
+        type: 'warning',
+      });
       res.json({ success: true, data: { message: 'Laporan telah ditolak (rejected)' }, error: null });
     } catch (error: any) {
       await client.query('ROLLBACK');
@@ -714,7 +749,7 @@ export class ReportController {
       await client.query('BEGIN');
 
       const reportRes = await client.query(
-        'SELECT status, assigned_officer_id FROM reports WHERE id = $1 FOR UPDATE',
+        'SELECT status, assigned_officer_id, user_id, title FROM reports WHERE id = $1 FOR UPDATE',
         [id]
       );
 
@@ -725,6 +760,8 @@ export class ReportController {
       }
 
       const report = reportRes.rows[0];
+      const reporterId = report.user_id;
+      const reportTitle = report.title;
 
       if (report.assigned_officer_id !== officerId) {
         await client.query('ROLLBACK');
@@ -775,6 +812,25 @@ export class ReportController {
       await ReportService.recordStatusHistory(client, id, targetStatus, officerId, notes || null);
 
       await client.query('COMMIT');
+
+      // 🔔 Trigger in-app notifications
+      if (targetStatus === 'in_progress') {
+        NotificationService.send({
+          userId: reporterId,
+          reportId: id,
+          title: 'Petugas Sedang Bekerja 🛠️',
+          message: `Petugas lapangan telah mulai menangani laporan Anda: "${reportTitle}".`,
+          type: 'status_change',
+        });
+      } else if (targetStatus === 'resolved') {
+        NotificationService.send({
+          userId: reporterId,
+          reportId: id,
+          title: 'Masalah Berhasil Diselesaikan! 🎉',
+          message: `Laporan Anda "${reportTitle}" telah selesai diperbaiki oleh petugas lapangan. Terima kasih atas partisipasi Anda!`,
+          type: 'success',
+        });
+      }
       res.json({ success: true, data: { message: `Status berhasil diubah menjadi ${targetStatus}` }, error: null });
     } catch (error: any) {
       await client.query('ROLLBACK');

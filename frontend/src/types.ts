@@ -1,4 +1,4 @@
-﻿export type UserRole = 'citizen' | 'admin' | 'officer';
+export type UserRole = 'citizen' | 'admin' | 'officer';
 
 export type ReportStatus =
   | 'pending'
@@ -55,6 +55,16 @@ export interface ReportStatusHistory {
   changed_at: string;
   notes: string | null;
   changer_name?: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  report_id: string | null;
+  title: string;
+  message: string;
+  type: 'info' | 'success' | 'warning' | 'status_change' | 'assignment';
+  is_read: boolean;
+  created_at: string;
 }
 
 export interface ApiResponse<T = any> {
