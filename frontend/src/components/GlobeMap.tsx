@@ -115,7 +115,7 @@ export interface GlobeMapProps {
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
   onRefreshReports?: () => void;
   onOpenDiscussion?: (report: Report) => void;
-  onSwitchTo2D?: () => void;
+  onSwitchTo2D?: (target?: { lat: number; lng: number; zoom?: number }) => void;
 }
 
 export const GlobeMap: React.FC<GlobeMapProps> = ({
@@ -146,6 +146,32 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   const [statsExpanded, setStatsExpanded] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Cinematic Space-to-Street Atmospheric Dive Transition State
+  const [isDiving, setIsDiving] = useState(false);
+  const [diveLabel, setDiveLabel] = useState('Lokasi');
+
+  // Trigger smooth continuous dive from 3D Globe space down to 2D satellite street view
+  const triggerCinematicDive = (lat: number, lng: number, label: string = 'Lokasi Terpilih', zoom: number = 17) => {
+    if (!onSwitchTo2D) return;
+    setDiveLabel(label);
+    setIsDiving(true);
+
+    if (globeRef.current) {
+      const controls = globeRef.current.controls();
+      if (controls) controls.autoRotate = false;
+      // Step 1: Smooth steep 3D camera plunge towards coordinates
+      globeRef.current.pointOfView({ lat, lng, altitude: 0.15 }, 1100);
+    }
+
+    // Step 2: At peak descent, smoothly transition to 2D high-res Satellite Street Map
+    setTimeout(() => {
+      onSwitchTo2D({ lat, lng, zoom });
+      setTimeout(() => {
+        setIsDiving(false);
+      }, 400);
+    }, 950);
+  };
 
   // Default coordinate: Jakarta, Indonesia
   const DEFAULT_LAT = -6.2088;
@@ -582,14 +608,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       });
   }, [showLabels, arcsData, ringsData, htmlMarkersData, autoRotate, activeReport, pickerMode, onSelectReport, onCoordSelect]);
 
-  // ─── Camera Controls ──────────────────────────────────────────────────────
+  // ─── Camera Controls & Hyper-Zoom Dives ──────────────────────────────────
   const handleZoomIn = () => {
     if (!globeRef.current) return;
     const pov = globeRef.current.pointOfView();
-    // If zoomed in close, suggest switching to Google Earth high-resolution street view
-    if (pov.altitude <= 0.5 && onSwitchTo2D) {
-      showToast('🛰️ Beralih ke Mode Satelit Detail (Jalan & Bangunan Google Earth)...', 'info');
-      onSwitchTo2D();
+    // If zoomed in close (altitude <= 0.45), trigger smooth cinematic plunge to 2D satellite!
+    if (pov.altitude <= 0.45 && onSwitchTo2D) {
+      showToast('🛰️ Menerobos atmosfer ke Satelit Google Earth (Detail Jalan)...', 'info');
+      triggerCinematicDive(pov.lat, pov.lng, 'Detail Satelit', 17);
       return;
     }
     globeRef.current.pointOfView({ altitude: Math.max(0.35, pov.altitude * 0.7) }, 400);
@@ -625,15 +651,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         const { latitude, longitude, accuracy } = pos.coords;
         setUserLocation({ lat: latitude, lng: longitude, accuracy });
         setLocating(false);
-        showToast('📍 Lokasi GPS Anda berhasil ditemukan!', 'success');
-
-        if (globeRef.current) {
-          globeRef.current.pointOfView({ lat: latitude, lng: longitude, altitude: 0.75 }, 1500);
-        }
+        showToast('📍 Lokasi GPS terdeteksi! Meluncur ke detail jalan...', 'success');
 
         if (pickerMode && onCoordSelect) {
           onCoordSelect({ lat: latitude, lng: longitude });
         }
+
+        // Trigger cinematic hyper-zoom dive straight to 2D satellite street level!
+        triggerCinematicDive(latitude, longitude, 'Posisi GPS Anda', 17);
       },
       (err) => {
         setLocating(false);
@@ -641,6 +666,11 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
+  };
+
+  const handleDockSwitchTo2D = () => {
+    const pov = globeRef.current ? globeRef.current.pointOfView() : { lat: DEFAULT_LAT, lng: DEFAULT_LNG };
+    triggerCinematicDive(pov.lat, pov.lng, 'Satelit Google Earth', 16);
   };
 
   const handleConfirm = async (reportId: string) => {
@@ -841,7 +871,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
         {/* Google Earth Satellite Street View Switcher */}
         {onSwitchTo2D && (
           <button
-            onClick={onSwitchTo2D}
+            onClick={handleDockSwitchTo2D}
             className="px-4 py-2.5 rounded-2xl shadow-2xl border font-black text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 backdrop-blur-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-400 shadow-blue-500/30"
             title="Beralih ke Mode Google Earth Satelit (Detail Jalan, Bangunan & Gang Mikro)"
           >
@@ -997,7 +1027,14 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
                   </div>
                   {onSwitchTo2D && (
                     <button
-                      onClick={onSwitchTo2D}
+                      onClick={() =>
+                        triggerCinematicDive(
+                          activeReport.location.coordinates[1],
+                          activeReport.location.coordinates[0],
+                          activeReport.title,
+                          17
+                        )
+                      }
                       className="text-[11px] font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer transition"
                     >
                       <Eye size={12} />
@@ -1076,6 +1113,25 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ── Cinematic Atmospheric Dive HUD Overlay ── */}
+      {isDiving && (
+        <div className="absolute inset-0 z-50 pointer-events-none flex items-center justify-center bg-radial from-transparent via-blue-950/40 to-slate-950/80 animate-in fade-in duration-300 backdrop-blur-[2px]">
+          <div className="flex flex-col items-center gap-3 animate-pulse">
+            <div className="w-16 h-16 rounded-full border-4 border-t-cyan-400 border-r-blue-500 border-b-transparent border-l-transparent animate-spin flex items-center justify-center shadow-lg shadow-cyan-500/50">
+              <Compass size={24} className="text-cyan-300 animate-bounce" />
+            </div>
+            <div className="bg-slate-900/95 border border-cyan-400/80 px-5 py-2.5 rounded-2xl shadow-2xl shadow-cyan-500/30 text-white flex flex-col items-center">
+              <span className="text-xs font-black tracking-widest uppercase text-cyan-300 flex items-center gap-1.5">
+                <Sparkles size={14} className="animate-spin" /> Menembus Atmosfer...
+              </span>
+              <span className="text-[11px] text-slate-300 font-semibold mt-0.5">
+                Zooming ke {diveLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

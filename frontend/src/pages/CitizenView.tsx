@@ -54,6 +54,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   const [selectedCoord, setSelectedCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [pickerMode, setPickerMode] = useState(false);
   const [mapMode, setMapMode] = useState<'3d' | '2d'>('3d');
+  const [transitionTarget, setTransitionTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Sidebar
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -356,6 +358,11 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           </div>
         )}
 
+        {/* Atmospheric Dive & Lift Transition Overlay */}
+        {isTransitioning && (
+          <div className="absolute inset-0 z-[480] pointer-events-none bg-radial from-blue-400/20 via-blue-900/40 to-slate-950/70 backdrop-blur-xs animate-in fade-in duration-500"></div>
+        )}
+
         {mapMode === '3d' ? (
           <GlobeMap
             reports={filteredReports}
@@ -367,7 +374,12 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               setDiscussionReport(rep);
               setIsDiscussionOpen(true);
             }}
-            onSwitchTo2D={() => setMapMode('2d')}
+            onSwitchTo2D={(target) => {
+              if (target) setTransitionTarget(target);
+              setIsTransitioning(true);
+              setMapMode('2d');
+              setTimeout(() => setIsTransitioning(false), 900);
+            }}
           />
         ) : (
           <InteractiveMap
@@ -380,7 +392,12 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               setDiscussionReport(rep);
               setIsDiscussionOpen(true);
             }}
-            onSwitchTo3D={() => setMapMode('3d')}
+            onSwitchTo3D={() => {
+              setIsTransitioning(true);
+              setMapMode('3d');
+              setTimeout(() => setIsTransitioning(false), 900);
+            }}
+            initialCenter={transitionTarget}
           />
         )}
 

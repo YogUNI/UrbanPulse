@@ -154,6 +154,7 @@ interface InteractiveMapProps {
   onRefreshReports?: () => void;
   onOpenDiscussion?: (report: Report) => void;
   onSwitchTo3D?: () => void;
+  initialCenter?: { lat: number; lng: number; zoom?: number } | null;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -165,14 +166,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onRefreshReports,
   onOpenDiscussion,
   onSwitchTo3D,
+  initialCenter,
 }) => {
   const { showToast } = useToast();
-  const defaultCenter: [number, number] = [-6.175392, 106.827153];
+  const defaultCenter: [number, number] = initialCenter
+    ? [initialCenter.lat, initialCenter.lng]
+    : [-6.175392, 106.827153];
 
   // GPS User location state
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(
+    initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng } : null
+  );
   const [locating, setLocating] = useState(false);
-  const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
+  const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(
+    initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 } : null
+  );
 
   // Hotspot Clusters state (DBSCAN)
   const [showHotspots, setShowHotspots] = useState(false);
@@ -262,7 +270,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     <div className="relative w-full h-full">
       <MapContainer
         center={defaultCenter}
-        zoom={13}
+        zoom={initialCenter?.zoom ? Math.max(13, initialCenter.zoom - 3) : 13}
         scrollWheelZoom={true}
         className={`w-full h-full ${pickerMode ? 'picker-active' : ''}`}
       >
