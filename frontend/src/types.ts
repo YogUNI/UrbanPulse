@@ -1,0 +1,65 @@
+﻿export type UserRole = 'citizen' | 'admin' | 'officer';
+
+export type ReportStatus =
+  | 'pending'
+  | 'under_review'
+  | 'verified'
+  | 'rejected'
+  | 'in_progress'
+  | 'resolved';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  priority_weight: number;
+}
+
+export interface ReportLocationGeoJSON {
+  type: 'Point';
+  coordinates: [number, number]; // [lng, lat]
+}
+
+export interface Report {
+  id: string;
+  user_id: string;
+  category_id: string;
+  assigned_officer_id: string | null;
+  title: string;
+  description: string;
+  location: ReportLocationGeoJSON;
+  status: ReportStatus;
+  confirmation_count: number;
+  priority_score: number;
+  created_at: string;
+  verified_at: string | null;
+  resolved_at: string | null;
+  category_name?: string;
+  category_weight?: number;
+  reporter_name?: string;
+  officer_name?: string | null;
+  photo_urls?: string[];
+}
+
+export interface ReportStatusHistory {
+  id: string;
+  report_id: string;
+  status: ReportStatus;
+  changed_by: string | null;
+  changed_at: string;
+  notes: string | null;
+  changer_name?: string | null;
+}
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data: T;
+  error: string | null;
+  message?: string;
+}

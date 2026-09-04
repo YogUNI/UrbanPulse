@@ -1,0 +1,63 @@
+﻿import { Router } from 'express';
+import { AuthController } from '../controllers/authController.js';
+import { CategoryController } from '../controllers/categoryController.js';
+import { ReportController } from '../controllers/reportController.js';
+import { UserController } from '../controllers/userController.js';
+import { AnalyticsController } from '../controllers/analyticsController.js';
+import { authenticateJwt, authorizeRoles } from '../middleware/auth.js';
+
+const router = Router();
+
+// ============================================================================
+// 8.1 AUTH ROUTES
+// ============================================================================
+router.post('/auth/register', AuthController.register);
+router.post('/auth/login', AuthController.login);
+router.get('/auth/me', authenticateJwt, AuthController.getMe);
+
+// ============================================================================
+// 8.2 USERS MANAGEMENT ROUTES (Admin)
+// ============================================================================
+router.get('/users', authenticateJwt, authorizeRoles('admin'), UserController.getUsers);
+router.patch('/users/:id/role', authenticateJwt, authorizeRoles('admin'), UserController.updateUserRole);
+
+// ============================================================================
+// 8.3 CATEGORY ROUTES
+// ============================================================================
+router.get('/categories', CategoryController.getAll);
+router.post('/categories', authenticateJwt, authorizeRoles('admin'), CategoryController.create);
+router.patch('/categories/:id', authenticateJwt, authorizeRoles('admin'), CategoryController.update);
+
+// ============================================================================
+// 8.4 REPORT ROUTES (Core GIS System)
+// ============================================================================
+// Citizen & Public
+router.post('/reports', authenticateJwt, authorizeRoles('citizen', 'admin'), ReportController.createReport);
+router.get('/reports', ReportController.getReports);
+router.get('/reports/mine', authenticateJwt, authorizeRoles('citizen'), ReportController.getMyReports);
+router.get('/reports/assigned', authenticateJwt, authorizeRoles('officer'), ReportController.getAssignedReports);
+router.get('/reports/:id', ReportController.getReportById);
+router.get('/reports/:id/history', ReportController.getReportHistory);
+router.patch('/reports/:id', authenticateJwt, authorizeRoles('citizen'), ReportController.updateReport);
+router.delete('/reports/:id', authenticateJwt, authorizeRoles('citizen'), ReportController.deleteReport);
+
+// Citizen Actions (Confirm / Deny)
+router.post('/reports/:id/confirm', authenticateJwt, authorizeRoles('citizen', 'admin'), ReportController.confirmReport);
+router.post('/reports/:id/deny', authenticateJwt, authorizeRoles('citizen', 'admin'), ReportController.denyReport);
+
+// Admin Actions (Verify, Reject, Override, Assign Officer)
+router.patch('/reports/:id/verify', authenticateJwt, authorizeRoles('admin'), ReportController.verifyReport);
+router.patch('/reports/:id/reject', authenticateJwt, authorizeRoles('admin'), ReportController.rejectReport);
+router.patch('/reports/:id/override-verify', authenticateJwt, authorizeRoles('admin'), ReportController.emergencyOverrideVerify);
+router.patch('/reports/:id/assign', authenticateJwt, authorizeRoles('admin'), ReportController.assignOfficer);
+
+// Officer Action (Status transition: in_progress -> resolved with notes & photos)
+router.patch('/reports/:id/status', authenticateJwt, authorizeRoles('officer'), ReportController.updateOfficerStatus);
+
+// ============================================================================
+// 8.5 ANALYTICS ROUTES (Admin)
+// ============================================================================
+router.get('/analytics/summary', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getSummary);
+router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getHotspots);
+
+export default router;
