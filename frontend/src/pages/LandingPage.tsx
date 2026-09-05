@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { AppLogo } from '../components/AppLogo';
 import { CyberParticlesCanvas } from '../components/landing/CyberParticlesCanvas';
 import { CinematicHeroGlobe } from '../components/landing/CinematicHeroGlobe';
@@ -138,32 +138,28 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
           HERO SECTION: 3D EARTH COMMAND (With Close-Up Camera Transitions)
       ══════════════════════════════════════════════════════════════ */}
       <section className="relative min-h-screen flex flex-col justify-center items-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden">
-        {/* Layer 1: Atmospheric Ambient Light */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[720px] bg-sky-500/12 rounded-full blur-[150px] pointer-events-none" />
+        {/* Layer 1: Cosmic Nebula Glow Accents */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-sky-500/15 rounded-full blur-[160px] pointer-events-none" />
+        <div className="absolute top-10 right-10 w-[400px] h-[400px] bg-cyan-400/10 rounded-full blur-[120px] pointer-events-none" />
 
-        {/* Layer 2: 3D Interactive Three.js Earth Globe (With Close-Up Camera Transitions!) */}
-        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-90 pointer-events-auto">
+        {/* Layer 2: 3D Interactive Three.js Earth Globe (100% Brightness & Vibrant Blue Marble) */}
+        <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-auto">
           <CinematicHeroGlobe />
         </div>
 
-        {/* Layer 3: Scrim for crystal clear readability */}
-        <div
-          className="absolute inset-0 z-10 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 75% 70% at 50% 50%, rgba(2,6,23,0.4) 0%, rgba(2,6,23,0.88) 75%, #020617 100%)',
-          }}
-        />
+        {/* Layer 3: Soft Bottom Blend Gradient (Earth remains completely bright and visible!) */}
+        <div className="absolute bottom-0 inset-x-0 h-40 bg-gradient-to-t from-[#020617] via-[#020617]/60 to-transparent z-10 pointer-events-none" />
 
-        {/* Layer 4: Cinematic Typography & CTAs */}
-        <div className="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center gap-6 mt-12">
+        {/* Layer 4: Cinematic Typography & CTAs with High-Legibility Shadows */}
+        <div className="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center gap-6 mt-12 select-none">
           {/* Eyebrow Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold backdrop-blur-md shadow-lg shadow-sky-500/10">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/80 border border-sky-400/40 text-sky-300 text-xs font-semibold shadow-xl shadow-black/60 backdrop-blur-md">
             <Sparkles size={14} className="text-cyan-400" />
             <span>Gerakan Gotong Royong Digital Warga Indonesia</span>
           </div>
 
           {/* Main Title */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]">
             Temukan Masalah di Jalan?
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
@@ -171,7 +167,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </span>
           </h1>
 
-          <p className="max-w-2xl text-slate-300 text-sm sm:text-base md:text-lg leading-relaxed font-normal">
+          <p className="max-w-2xl text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] bg-slate-950/40 px-4 py-2 rounded-2xl border border-slate-800/40 backdrop-blur-sm">
             Bukan sekadar formulir aduan biasa. UrbanPulse menghubungkan suaramu langsung ke dinas terkait
             dengan akurasi GPS presisi, visualisasi peta 3D 120 FPS, dan pemantauan perbaikan transparan hingga tuntas.
           </p>
