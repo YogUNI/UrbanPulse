@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { LogIn, UserPlus, Eye, EyeOff, MapPin, TrendingUp, Shield, ArrowLeft } from 'lucide-react';
+import { LogIn, UserPlus, Eye, EyeOff, MapPin, TrendingUp, Shield, ArrowLeft, Sparkles, Lock } from 'lucide-react';
 import { AppLogo } from '../components/AppLogo';
 import api from '../services/api';
 
@@ -211,21 +211,23 @@ interface InputProps {
 }
 const Input: React.FC<InputProps> = ({ label, type, value, onChange, placeholder, required, suffix }) => (
   <div>
-    <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
       {label}
     </label>
-    <div className="relative">
+    <div className="relative group">
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        className="w-full text-sm px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 focus:bg-white focus:border-blue-400 focus:outline-none transition-all placeholder:text-slate-300 text-slate-800 font-semibold"
-        style={{ paddingRight: suffix ? '2.75rem' : undefined }}
+        className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/60 focus:bg-slate-900/90 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20 focus:outline-none transition-all duration-200 placeholder:text-slate-500 text-white font-medium shadow-inner"
+        style={{ paddingRight: suffix ? '2.5rem' : undefined }}
       />
       {suffix && (
-        <div className="absolute right-3.5 top-1/2 -translate-y-1/2">{suffix}</div>
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-slate-200 transition-colors">
+          {suffix}
+        </div>
       )}
     </div>
   </div>
@@ -308,15 +310,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBa
   };
 
   const EyeToggle: React.FC<{ show: boolean; toggle: () => void }> = ({ show, toggle }) => (
-    <button type="button" onClick={toggle} className="text-slate-300 hover:text-slate-500 cursor-pointer transition">
-      {show ? <EyeOff size={16} /> : <Eye size={16} />}
+    <button type="button" onClick={toggle} className="text-slate-400 hover:text-sky-300 cursor-pointer transition p-1 rounded-lg hover:bg-slate-800/60">
+      {show ? <EyeOff size={15} /> : <Eye size={15} />}
     </button>
   );
 
   const ErrorBox: React.FC<{ msg: string }> = ({ msg }) => (
-    <div className="flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-100 rounded-2xl">
-      <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">!</span>
-      <p className="text-xs text-red-600 font-semibold leading-relaxed">{msg}</p>
+    <div className="flex items-start gap-2.5 p-3 bg-rose-950/50 border border-rose-500/40 rounded-2xl backdrop-blur-md">
+      <span className="w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-[0_0_10px_#f43f5e]">!</span>
+      <p className="text-xs text-rose-300 font-semibold leading-relaxed">{msg}</p>
     </div>
   );
 
@@ -466,169 +468,276 @@ export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBa
             <h1 className="text-2xl font-black text-white">UrbanPulse</h1>
           </div>
 
-          {/* ── Form Card ── */}
+          {/* ── 3D Flip Card Container ── */}
           <div
-            className="rounded-3xl overflow-hidden"
-            style={{
-              background: 'rgba(255,255,255,0.98)',
-              boxShadow: '0 30px 90px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08)',
-              backdropFilter: 'blur(24px)',
-            }}
+            className="relative w-full max-w-[440px]"
+            style={{ perspective: '1400px' }}
           >
-            {/* Tab bar */}
-            <div className="flex border-b-2 border-slate-100">
-              {([
-                { id: 'login' as const, label: 'Masuk',  Icon: LogIn    },
-                { id: 'register' as const, label: 'Daftar', Icon: UserPlus },
-              ] as const).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => switchTab(id)}
-                  className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-black tracking-wide transition-all cursor-pointer border-b-[3px] -mb-[2px] ${
-                    tab === id
-                      ? 'text-blue-600 border-blue-500 bg-blue-50/40'
-                      : 'text-slate-400 border-transparent hover:text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon size={15} />
-                  {label}
-                </button>
-              ))}
-            </div>
+            {/* Ambient Background 3D Glow */}
+            <div className="absolute -inset-2 bg-gradient-to-r from-sky-500/20 via-cyan-500/20 to-blue-600/20 rounded-[36px] blur-2xl opacity-70 pointer-events-none -z-10" />
 
-            {/* Form body */}
-            <div className="p-8 space-y-5">
+            {/* The 3D Rotating Flipper */}
+            <div
+              className="relative w-full transition-transform duration-700 ease-[cubic-bezier(0.34,1.35,0.64,1)]"
+              style={{
+                transformStyle: 'preserve-3d',
+                WebkitTransformStyle: 'preserve-3d',
+                transform: tab === 'register' ? 'rotateY(180deg)' : 'rotateY(0deg)',
+              }}
+            >
+              {/* ════════════════════════════════════════
+                  FRONT FACE: LOGIN (0 DEG)
+              ════════════════════════════════════════ */}
+              <div
+                className={`w-full min-h-[580px] rounded-3xl overflow-hidden flex flex-col justify-between relative transition-opacity duration-300 select-none ${
+                  tab === 'register' ? 'pointer-events-none' : 'pointer-events-auto'
+                }`}
+                style={{
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  background: 'rgba(10, 18, 36, 0.78)',
+                  backdropFilter: 'blur(30px)',
+                  WebkitBackdropFilter: 'blur(30px)',
+                  border: '1px solid rgba(56, 189, 248, 0.28)',
+                  boxShadow:
+                    '0 30px 90px -15px rgba(0, 0, 0, 0.95), 0 0 50px -10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                {/* Top Glass Specular Highlight */}
+                <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-white/[0.08] via-transparent to-transparent pointer-events-none" />
 
-              {/* ═══ LOGIN ═══ */}
-              {tab === 'login' && (
-                <form onSubmit={handleLogin} className="space-y-5">
-                  <div>
-                    <h2 className="text-[1.6rem] font-black text-slate-900 leading-tight">
-                      Selamat Datang 👋
-                    </h2>
-                    <p className="text-slate-400 text-sm mt-1 font-medium">
-                      Masuk ke akun UrbanPulse Anda
-                    </p>
-                  </div>
-
-                  {loginError && <ErrorBox msg={loginError} />}
-
-                  <Input
-                    label="Alamat Email"
-                    type="email"
-                    value={email}
-                    onChange={setEmail}
-                    placeholder="nama@email.com"
-                    required
-                  />
-
-                  <Input
-                    label="Password"
-                    type={showPass ? 'text' : 'password'}
-                    value={password}
-                    onChange={setPassword}
-                    placeholder="••••••••"
-                    required
-                    suffix={<EyeToggle show={showPass} toggle={() => setShowPass((v) => !v)} />}
-                  />
-
-                  <button
-                    type="submit"
-                    disabled={loginLoading}
-                    className="w-full py-3.5 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-60 hover:-translate-y-[2px] active:translate-y-0"
-                    style={{
-                      background: 'linear-gradient(135deg, #1d4ed8 0%, #7c3aed 100%)',
-                      boxShadow: '0 8px 28px rgba(37,99,235,0.38)',
-                    }}
-                  >
-                    <LogIn size={16} />
-                    {loginLoading ? 'Memproses...' : 'Masuk Sekarang'}
-                  </button>
-
-                  <p className="text-center text-xs text-slate-400 font-medium">
-                    Belum punya akun?{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchTab('register')}
-                      className="font-black text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                    >
-                      Daftar gratis →
-                    </button>
-                  </p>
-                </form>
-              )}
-
-              {/* ═══ REGISTER ═══ */}
-              {tab === 'register' && (
-                <form onSubmit={handleRegister} className="space-y-4">
-                  <div>
-                    <h2 className="text-[1.6rem] font-black text-slate-900 leading-tight">
-                      Bergabung Sekarang ✨
-                    </h2>
-                    <p className="text-slate-400 text-sm mt-1 font-medium">
-                      Daftarkan akun warga UrbanPulse
-                    </p>
-                  </div>
-
-                  {regError && <ErrorBox msg={regError} />}
-
-                  <Input label="Nama Lengkap" type="text" value={regName} onChange={setRegName} placeholder="Ahmad Fauzi" required />
-
-                  <Input label="Alamat Email" type="email" value={regEmail} onChange={setRegEmail} placeholder="nama@email.com" required />
-
-                  <Input
-                    label="Password"
-                    type={showRegPass ? 'text' : 'password'}
-                    value={regPassword}
-                    onChange={setRegPassword}
-                    placeholder="Min. 8 karakter"
-                    required
-                    suffix={<EyeToggle show={showRegPass} toggle={() => setShowRegPass((v) => !v)} />}
-                  />
-
-                  <Input
-                    label="Konfirmasi Password"
-                    type="password"
-                    value={regConfirm}
-                    onChange={setRegConfirm}
-                    placeholder="Ulangi password"
-                    required
-                  />
-
-                  <button
-                    type="submit"
-                    disabled={regLoading}
-                    className="w-full py-3.5 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-60 hover:-translate-y-[2px] active:translate-y-0"
-                    style={{
-                      background: 'linear-gradient(135deg, #7c3aed 0%, #1d4ed8 100%)',
-                      boxShadow: '0 8px 28px rgba(124,58,237,0.38)',
-                    }}
-                  >
-                    <UserPlus size={16} />
-                    {regLoading ? 'Mendaftarkan...' : 'Buat Akun Sekarang'}
-                  </button>
-
-                  <p className="text-center text-xs text-slate-400 font-medium">
-                    Sudah punya akun?{' '}
+                <div>
+                  {/* Tab Bar */}
+                  <div className="flex border-b border-slate-800/90 relative z-10 bg-slate-950/40">
                     <button
                       type="button"
                       onClick={() => switchTab('login')}
-                      className="font-black text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 text-xs sm:text-sm font-bold tracking-wide transition-all cursor-pointer text-sky-300 border-b-2 border-sky-400 bg-sky-500/15 shadow-[inset_0_-2px_10px_rgba(56,189,248,0.25)]"
                     >
-                      Masuk di sini →
+                      <LogIn size={15} className="text-sky-400" />
+                      <span>Masuk</span>
                     </button>
-                  </p>
-                </form>
-              )}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => switchTab('register')}
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 text-xs sm:text-sm font-bold tracking-wide transition-all cursor-pointer text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border-b-2 border-transparent"
+                    >
+                      <UserPlus size={15} />
+                      <span>Daftar</span>
+                    </button>
+                  </div>
 
-            {/* Footer inside card */}
-            <div className="px-8 pb-6 border-t border-slate-50 pt-4 text-center">
-              <p className="text-[11px] text-slate-300 font-medium">
-                Urban Problem Mapping &copy; 2026{' '}
-                <span className="text-slate-200">·</span>{' '}
-                PostGIS &amp; Express Engine
-              </p>
+                  {/* Form Body */}
+                  <div className="p-6 sm:p-7 space-y-4 relative z-10">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-[10px] font-mono text-sky-400 mb-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                        PORTAL AKSES WARGA
+                      </div>
+                      <h2 className="text-2xl font-black text-white leading-tight">
+                        Selamat Datang 👋
+                      </h2>
+                      <p className="text-slate-400 text-xs mt-1">
+                        Masuk ke akun UrbanPulse untuk kelola laporan &amp; pantau kota.
+                      </p>
+                    </div>
+
+                    {loginError && <ErrorBox msg={loginError} />}
+
+                    <form onSubmit={handleLogin} className="space-y-3.5">
+                      <Input
+                        label="Alamat Email"
+                        type="email"
+                        value={email}
+                        onChange={setEmail}
+                        placeholder="nama@email.com"
+                        required
+                      />
+
+                      <Input
+                        label="Password"
+                        type={showPass ? 'text' : 'password'}
+                        value={password}
+                        onChange={setPassword}
+                        placeholder="••••••••"
+                        required
+                        suffix={<EyeToggle show={showPass} toggle={() => setShowPass((v) => !v)} />}
+                      />
+
+                      {/* Security Pill Info */}
+                      <div className="p-2.5 rounded-xl bg-slate-900/50 border border-slate-800/80 flex items-center gap-2 text-[11px] text-slate-400">
+                        <Shield size={14} className="text-sky-400 flex-shrink-0" />
+                        <span>Koneksi aman terenkripsi &amp; verifikasi spasial 3-layer.</span>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={loginLoading}
+                        className="w-full py-3 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 disabled:opacity-60 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 shadow-lg shadow-sky-500/30 hover:shadow-sky-400/50 hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        <LogIn size={16} />
+                        {loginLoading ? 'Memproses...' : 'Masuk Sekarang'}
+                      </button>
+
+                      <p className="text-center text-xs text-slate-400 font-medium pt-1">
+                        Belum punya akun?{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchTab('register')}
+                          className="font-bold text-sky-400 hover:text-sky-300 hover:underline cursor-pointer ml-1 inline-flex items-center gap-1 group"
+                        >
+                          <span>Daftar gratis</span>
+                          <span className="group-hover:translate-x-1 transition-transform">→</span>
+                        </button>
+                      </p>
+                    </form>
+                  </div>
+                </div>
+
+                {/* Footer inside card */}
+                <div className="px-6 pb-4 pt-3 border-t border-slate-800/80 text-center relative z-10">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center justify-center gap-2">
+                    <span>Urban Problem Mapping &copy; 2026</span>
+                    <span className="w-1 h-1 rounded-full bg-slate-600" />
+                    <span className="text-sky-400/80 font-mono text-[10px]">PostGIS &amp; Express Engine</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* ════════════════════════════════════════
+                  BACK FACE: REGISTER (180 DEG)
+              ════════════════════════════════════════ */}
+              <div
+                className={`absolute inset-0 w-full min-h-[580px] rounded-3xl overflow-hidden flex flex-col justify-between transition-opacity duration-300 select-none ${
+                  tab === 'login' ? 'pointer-events-none' : 'pointer-events-auto'
+                }`}
+                style={{
+                  transform: 'rotateY(180deg)',
+                  WebkitTransform: 'rotateY(180deg)',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  background: 'rgba(10, 18, 36, 0.78)',
+                  backdropFilter: 'blur(30px)',
+                  WebkitBackdropFilter: 'blur(30px)',
+                  border: '1px solid rgba(34, 211, 238, 0.28)',
+                  boxShadow:
+                    '0 30px 90px -15px rgba(0, 0, 0, 0.95), 0 0 50px -10px rgba(34, 211, 238, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                {/* Top Glass Specular Highlight */}
+                <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-white/[0.08] via-transparent to-transparent pointer-events-none" />
+
+                <div>
+                  {/* Tab Bar */}
+                  <div className="flex border-b border-slate-800/90 relative z-10 bg-slate-950/40">
+                    <button
+                      type="button"
+                      onClick={() => switchTab('login')}
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 text-xs sm:text-sm font-bold tracking-wide transition-all cursor-pointer text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border-b-2 border-transparent"
+                    >
+                      <LogIn size={15} />
+                      <span>Masuk</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchTab('register')}
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 text-xs sm:text-sm font-bold tracking-wide transition-all cursor-pointer text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/15 shadow-[inset_0_-2px_10px_rgba(34,211,238,0.25)]"
+                    >
+                      <UserPlus size={15} className="text-cyan-400" />
+                      <span>Daftar</span>
+                    </button>
+                  </div>
+
+                  {/* Form Body */}
+                  <div className="p-6 sm:p-7 space-y-3 relative z-10">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-400 mb-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        REGISTRASI PARTISIPASI
+                      </div>
+                      <h2 className="text-2xl font-black text-white leading-tight">
+                        Bergabung Sekarang ✨
+                      </h2>
+                      <p className="text-slate-400 text-xs mt-0.5">
+                        Daftarkan akun warga untuk melapor fasilitas rusak secara presisi.
+                      </p>
+                    </div>
+
+                    {regError && <ErrorBox msg={regError} />}
+
+                    <form onSubmit={handleRegister} className="space-y-2.5">
+                      <Input
+                        label="Nama Lengkap"
+                        type="text"
+                        value={regName}
+                        onChange={setRegName}
+                        placeholder="Ahmad Fauzi"
+                        required
+                      />
+
+                      <Input
+                        label="Alamat Email"
+                        type="email"
+                        value={regEmail}
+                        onChange={setRegEmail}
+                        placeholder="nama@email.com"
+                        required
+                      />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <Input
+                          label="Password"
+                          type={showRegPass ? 'text' : 'password'}
+                          value={regPassword}
+                          onChange={setRegPassword}
+                          placeholder="Min. 8 karakter"
+                          required
+                          suffix={<EyeToggle show={showRegPass} toggle={() => setShowRegPass((v) => !v)} />}
+                        />
+
+                        <Input
+                          label="Konfirmasi"
+                          type="password"
+                          value={regConfirm}
+                          onChange={setRegConfirm}
+                          placeholder="Ulangi password"
+                          required
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={regLoading}
+                        className="w-full py-3 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 disabled:opacity-60 bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-600 hover:from-cyan-400 hover:to-sky-400 shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/50 hover:scale-[1.02] active:scale-[0.98] mt-1"
+                      >
+                        <UserPlus size={16} />
+                        {regLoading ? 'Mendaftarkan...' : 'Buat Akun Sekarang'}
+                      </button>
+
+                      <p className="text-center text-xs text-slate-400 font-medium">
+                        Sudah punya akun?{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchTab('login')}
+                          className="font-bold text-sky-400 hover:text-sky-300 hover:underline cursor-pointer ml-1 inline-flex items-center gap-1 group"
+                        >
+                          <span>Masuk di sini</span>
+                          <span className="group-hover:translate-x-1 transition-transform">→</span>
+                        </button>
+                      </p>
+                    </form>
+                  </div>
+                </div>
+
+                {/* Footer inside card */}
+                <div className="px-6 pb-4 pt-3 border-t border-slate-800/80 text-center relative z-10">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center justify-center gap-2">
+                    <span>Urban Problem Mapping &copy; 2026</span>
+                    <span className="w-1 h-1 rounded-full bg-slate-600" />
+                    <span className="text-sky-400/80 font-mono text-[10px]">PostGIS &amp; Express Engine</span>
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
