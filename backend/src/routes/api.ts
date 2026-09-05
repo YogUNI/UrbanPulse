@@ -67,6 +67,14 @@ router.get('/analytics/trends', authenticateJwt, authorizeRoles('admin'), Analyt
 router.get('/analytics/hotspots', authenticateJwt, authorizeRoles('admin', 'citizen', 'officer'), AnalyticsController.getHotspots);
 router.get('/analytics/regions', authenticateJwt, authorizeRoles('admin'), AnalyticsController.getRegions);
 
+// ── AI-powered endpoints (Python FastAPI microservice proxy) ─────────────────
+router.get('/analytics/ai/health', authenticateJwt, authorizeRoles('admin'), AnalyticsController.pythonHealth);
+router.post('/analytics/ai/cluster', authenticateJwt, authorizeRoles('admin'), AnalyticsController.runClustering);
+router.post('/analytics/ai/predict-risk', authenticateJwt, authorizeRoles('admin', 'officer'), AnalyticsController.predictRisk);
+router.post('/analytics/ai/optimize-route', authenticateJwt, authorizeRoles('admin', 'officer'), AnalyticsController.optimizeRoute);
+router.post('/analytics/ai/classify-report', authenticateJwt, authorizeRoles('admin', 'officer', 'citizen'), AnalyticsController.classifyReport);
+router.get('/analytics/ai/heatmap', authenticateJwt, authorizeRoles('admin', 'officer'), AnalyticsController.getAIHeatmap);
+
 // ============================================================================
 // 8.6 NOTIFICATION ROUTES (All authenticated users)
 // ============================================================================

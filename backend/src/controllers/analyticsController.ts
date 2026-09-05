@@ -1,7 +1,12 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { pool } from '../db/index.js';
+import { PythonService } from '../services/pythonService.js';
 
 export class AnalyticsController {
+  // ──────────────────────────────────────────────────────────────────────────
+  // Existing DB-backed endpoints
+  // ──────────────────────────────────────────────────────────────────────────
+
   static async getSummary(req: Request, res: Response): Promise<void> {
     try {
       const statusCountsRes = await pool.query(`
@@ -99,4 +104,174 @@ export class AnalyticsController {
       res.status(500).json({ success: false, data: null, error: error.message });
     }
   }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // AI-powered endpoints — proxy to Python FastAPI microservice
+  // ──────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /analytics/ai/cluster
+   * Run DBSCAN spatial clustering. Optionally accepts `reports[]` in the body;
+   * if omitted, the Python service reads live data from the database.
+   * Admin only.
+   */
+  static async runClustering(req: Request, res: Response): Promise<void> {
+    try {
+      const { reports } = req.body ?? {};
+      const data = await PythonService.cluster(reports);
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: null,
+        error: `Python clustering service unavailable: ${error.message}`,
+      });
+    }
+  }
+
+  /**
+   * POST /analytics/ai/predict-risk
+   * Predict spatial risk score using the RandomForest model.
+   * Body: { latitude, longitude, category_weight?, confirmation_count?, reports? }
+   * Admin + Officer.
+   */
+  static async predictRisk(req: Request, res: Response): Promise<void> {
+    try {
+      const { latitude, longitude, category_weight, confirmation_count, reports } = req.body ?? {};
+
+      if (latitude === undefined || longitude === undefined) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'latitude and longitude are required',
+        });
+        return;
+      }
+
+      const data = await PythonService.predictRisk({
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        category_weight: category_weight !== undefined ? Number(category_weight) : undefined,
+        confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : undefined,
+        reports,
+      });
+
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: null,
+        error: `Python risk predictor unavailable: ${error.message}`,
+      });
+    }
+  }
+
+  /**
+   * POST /analytics/ai/optimize-route
+   * Compute optimal officer dispatch route (TSP 2-Opt).
+   * Body: { start_location: RouteStop, stops: RouteStop[], avg_speed_kmh?, work_mins_per_stop? }
+   * Admin + Officer.
+   */
+  static async optimizeRoute(req: Request, res: Response): Promise<void> {
+    try {
+      const { start_location, stops, avg_speed_kmh, work_mins_per_stop } = req.body ?? {};
+
+      if (!start_location || !Array.isArray(stops) || stops.length === 0) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'start_location and a non-empty stops array are required',
+        });
+        return;
+      }
+
+      const data = await PythonService.optimizeRoute({
+        start_location,
+        stops,
+        avg_speed_kmh,
+        work_mins_per_stop,
+      });
+
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: null,
+        error: `Python route optimizer unavailable: ${error.message}`,
+      });
+    }
+  }
+
+  /**
+   * POST /analytics/ai/classify-report
+   * Classify a report's urgency, credibility, and spam likelihood.
+   * Body: { title, description?, confirmation_count?, category_name? }
+   * Admin + Officer + Citizen.
+   */
+  static async classifyReport(req: Request, res: Response): Promise<void> {
+    try {
+      const { title, description, confirmation_count, category_name } = req.body ?? {};
+
+      if (!title) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'title is required',
+        });
+        return;
+      }
+
+      const data = await PythonService.classifyReport({
+        title,
+        description,
+        confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : undefined,
+        category_name,
+      });
+
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: null,
+        error: `Python classifier unavailable: ${error.message}`,
+      });
+    }
+  }
+
+  /**
+   * GET /analytics/ai/heatmap
+   * Fetch Gaussian KDE spatial heatmap grid.
+   * Admin + Officer.
+   */
+  static async getAIHeatmap(req: Request, res: Response): Promise<void> {
+    try {
+      const data = await PythonService.getHeatmap();
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: null,
+        error: `Python heatmap service unavailable: ${error.message}`,
+      });
+    }
+  }
+
+  /**
+   * GET /analytics/ai/health
+   * Check whether the Python FastAPI microservice is running.
+   * Admin only.
+   */
+  static async pythonHealth(req: Request, res: Response): Promise<void> {
+    try {
+      const data = await PythonService.health();
+      res.json({ success: true, data, error: null });
+    } catch (error: any) {
+      res.status(502).json({
+        success: false,
+        data: { status: 'unreachable' },
+        error: `Python microservice unreachable: ${error.message}`,
+      });
+    }
+  }
 }
+
