@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
@@ -100,6 +100,19 @@ const LocationPicker: React.FC<{
   return null;
 };
 
+// ─── Map Center Tracker (Keeps 2D and 3D in 100% Sync) ─────────────────────
+const MapCenterTracker: React.FC<{
+  onCenterChange: (coord: { lat: number; lng: number }) => void;
+}> = ({ onCenterChange }) => {
+  const map = useMapEvents({
+    moveend() {
+      const c = map.getCenter();
+      onCenterChange({ lat: c.lat, lng: c.lng });
+    },
+  });
+  return null;
+};
+
 // ─── Map Fly-To Helper Controller ──────────────────────────────────────────
 const MapController: React.FC<{
   targetCoord: { lat: number; lng: number; zoom?: number } | null;
@@ -153,7 +166,7 @@ interface InteractiveMapProps {
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
   onRefreshReports?: () => void;
   onOpenDiscussion?: (report: Report) => void;
-  onSwitchTo3D?: () => void;
+  onSwitchTo3D?: (coord?: { lat: number; lng: number }) => void;
   initialCenter?: { lat: number; lng: number; zoom?: number } | null;
 }
 
@@ -172,6 +185,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const defaultCenter: [number, number] = initialCenter
     ? [initialCenter.lat, initialCenter.lng]
     : [-6.175392, 106.827153];
+
+  const currentCenterRef = useRef<{ lat: number; lng: number }>({
+    lat: defaultCenter[0],
+    lng: defaultCenter[1],
+  });
 
   // GPS User location state
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(
@@ -304,6 +322,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         <LocationPicker pickerMode={pickerMode} onCoordSelect={onCoordSelect} />
         <MapController targetCoord={flyTarget} />
+        <MapCenterTracker onCenterChange={(c) => { currentCenterRef.current = c; }} />
 
         {/* User GPS Pin + Accuracy Circle */}
         {userLocation && (
@@ -501,7 +520,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       <div className="absolute top-4 right-4 z-[400] flex flex-col sm:flex-row gap-2">
         {onSwitchTo3D && (
           <button
-            onClick={onSwitchTo3D}
+            onClick={() => onSwitchTo3D(currentCenterRef.current)}
             className="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl shadow-lg font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
             title="Beralih ke Tampilan 3D Globe Immersive"
           >

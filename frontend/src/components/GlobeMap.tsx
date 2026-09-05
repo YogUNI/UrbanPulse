@@ -112,6 +112,7 @@ export interface GlobeMapProps {
   onSelectReport?: (report: Report) => void;
   pickerMode?: boolean;
   selectedCoord?: { lat: number; lng: number } | null;
+  targetCenter?: { lat: number; lng: number; zoom?: number } | null;
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
   onRefreshReports?: () => void;
   onOpenDiscussion?: (report: Report) => void;
@@ -123,6 +124,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   onSelectReport,
   pickerMode = false,
   selectedCoord,
+  targetCenter,
   onCoordSelect,
   onRefreshReports,
   onOpenDiscussion,
@@ -176,6 +178,39 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
   // Default coordinate: Jakarta, Indonesia
   const DEFAULT_LAT = -6.2088;
   const DEFAULT_LNG = 106.8456;
+
+  // Camera auto-focus when transitioning from 2D or receiving targetCenter
+  useEffect(() => {
+    if (targetCenter && globeRef.current) {
+      const controls = globeRef.current.controls();
+      if (controls) controls.autoRotate = false;
+      globeRef.current.pointOfView(
+        { lat: targetCenter.lat, lng: targetCenter.lng, altitude: 1.25 },
+        900
+      );
+    }
+  }, [targetCenter]);
+
+  // Camera auto-focus when coordinate is selected (e.g. location picker or pin)
+  useEffect(() => {
+    if (selectedCoord && globeRef.current) {
+      globeRef.current.pointOfView(
+        { lat: selectedCoord.lat, lng: selectedCoord.lng, altitude: 0.85 },
+        900
+      );
+    }
+  }, [selectedCoord]);
+
+  // Pause auto-rotation when user enters picker mode
+  useEffect(() => {
+    if (pickerMode) {
+      setAutoRotate(false);
+      if (globeRef.current) {
+        const controls = globeRef.current.controls();
+        if (controls) controls.autoRotate = false;
+      }
+    }
+  }, [pickerMode]);
 
   // ─── Fetch DBSCAN Hotspots ────────────────────────────────────────────────
   useEffect(() => {
@@ -303,6 +338,35 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
     return data;
   }, [reports, userLocation, selectedCoord]);
 
+  // ─── 3D WebGL Markers (Depth-tested physically on the sphere) ───────────────
+  const pointsData = useMemo(() => {
+    const pts: any[] = [];
+    reports.forEach((r) => {
+      if (!r.location?.coordinates) return;
+      const [lng, lat] = r.location.coordinates;
+      pts.push({
+        id: r.id,
+        lat,
+        lng,
+        color: getStatusColor(r.status),
+        radius: 0.65,
+        altitude: 0.014,
+        report: r,
+      });
+    });
+    if (selectedCoord) {
+      pts.push({
+        id: 'picked-coord-pt',
+        lat: selectedCoord.lat,
+        lng: selectedCoord.lng,
+        color: '#2563eb',
+        radius: 0.8,
+        altitude: 0.02,
+      });
+    }
+    return pts;
+  }, [reports, selectedCoord]);
+
   // ─── Initialize Globe Instance (Optimized 60 FPS Engine) ──────────────────
   useEffect(() => {
     if (!containerRef.current) return;
@@ -340,6 +404,36 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
     globeRef.current = globe;
 
+    // Real-time horizon occlusion culling for HTML markers
+    const updateOcclusion = () => {
+      if (!globeRef.current || !containerRef.current) return;
+      const cam = globeRef.current.camera();
+      if (!cam) return;
+      const camPos = cam.position;
+      const R = 100;
+      const R2 = R * R * 0.96;
+
+      const markers = containerRef.current.querySelectorAll<HTMLElement>('.globe-occluded-marker');
+      markers.forEach((el) => {
+        const lat = parseFloat(el.getAttribute('data-lat') || '0');
+        const lng = parseFloat(el.getAttribute('data-lng') || '0');
+        const phi = (90 - lat) * (Math.PI / 180);
+        const theta = (90 - lng) * (Math.PI / 180);
+        const px = R * Math.sin(phi) * Math.cos(theta);
+        const py = R * Math.cos(phi);
+        const pz = R * Math.sin(phi) * Math.sin(theta);
+
+        const dot = px * camPos.x + py * camPos.y + pz * camPos.z;
+        if (dot <= R2) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        } else {
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+        }
+      });
+    };
+
     // Controls setup
     const controls = globe.controls();
     if (controls) {
@@ -349,6 +443,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       controls.dampingFactor = 0.08;
       controls.minDistance = 130;
       controls.maxDistance = 650;
+      controls.addEventListener('change', updateOcclusion);
     }
 
     // Camera initial position focused on Indonesia
@@ -454,7 +549,23 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .ringPropagationSpeed((d: any) => d.propagationSpeed)
       .ringRepeatPeriod((d: any) => d.repeatPeriod);
 
-    // HTML Markers Data (Reports, GPS, Picker)
+    // 3D Hardware Depth-Tested Points (Anchored directly on the globe geometry)
+    globe
+      .pointsData(pointsData)
+      .pointLat((d: any) => d.lat)
+      .pointLng((d: any) => d.lng)
+      .pointColor((d: any) => d.color)
+      .pointRadius((d: any) => d.radius)
+      .pointAltitude((d: any) => d.altitude)
+      .onPointClick((d: any) => {
+        if (d.report) {
+          setActiveReport(d.report);
+          if (onSelectReport) onSelectReport(d.report);
+          globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.75 }, 1000);
+        }
+      });
+
+    // HTML Markers Data (Reports, GPS, Picker) with Horizon Occlusion Culling
     globe
       .htmlElementsData(htmlMarkersData)
       .htmlLat((d: any) => d.lat)
@@ -462,13 +573,15 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
       .htmlAltitude((d: any) => d.altitude)
       .htmlElement((d: any) => {
         const el = document.createElement('div');
+        el.setAttribute('data-lat', String(d.lat));
+        el.setAttribute('data-lng', String(d.lng));
 
         if (d.type === 'report') {
           const report: Report = d.report;
           const color = getStatusColor(report.status);
           const isSelected = activeReport?.id === report.id;
 
-          el.className = 'globe-marker-container pointer-events-auto cursor-pointer group';
+          el.className = 'globe-marker-container globe-occluded-marker pointer-events-auto cursor-pointer group transition-opacity duration-150';
           el.innerHTML = `
             <div style="
               transform: translate(-50%, -100%);
@@ -527,7 +640,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.75 }, 1200);
           };
         } else if (d.type === 'user') {
-          el.className = 'globe-user-pin pointer-events-none';
+          el.className = 'globe-user-pin globe-occluded-marker pointer-events-none transition-opacity duration-150';
           el.innerHTML = `
             <div style="
               transform: translate(-50%, -50%);
@@ -554,7 +667,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
             </div>
           `;
         } else if (d.type === 'picker') {
-          el.className = 'globe-picker-pin pointer-events-none';
+          el.className = 'globe-picker-pin globe-occluded-marker pointer-events-none transition-opacity duration-150';
           el.innerHTML = `
             <div style="
               transform: translate(-50%, -100%);
@@ -593,7 +706,7 @@ export const GlobeMap: React.FC<GlobeMapProps> = ({
 
         return el;
       });
-  }, [showLabels, arcsData, ringsData, htmlMarkersData, autoRotate, activeReport, pickerMode, onSelectReport, onCoordSelect]);
+  }, [showLabels, arcsData, ringsData, pointsData, htmlMarkersData, autoRotate, activeReport, pickerMode, onSelectReport, onCoordSelect]);
 
   // ─── Camera Controls & Hyper-Zoom Dives ──────────────────────────────────
   const handleZoomIn = () => {

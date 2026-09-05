@@ -382,7 +382,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               setDiscussionReport(rep);
               setIsDiscussionOpen(true);
             }}
-            onSwitchTo3D={() => {
+            onSwitchTo3D={(targetCoord) => {
+              if (targetCoord) setTransitionTarget(targetCoord);
               setIsTransitioning(true);
               setMapMode('3d');
               setTimeout(() => setIsTransitioning(false), 700);
@@ -404,6 +405,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
             reports={filteredReports}
             pickerMode={pickerMode}
             selectedCoord={selectedCoord}
+            targetCenter={transitionTarget}
             onCoordSelect={handleCoordSelect}
             onRefreshReports={onRefresh}
             onOpenDiscussion={(rep) => {
