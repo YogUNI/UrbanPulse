@@ -1,4 +1,4 @@
-# <p align="center">
+<p align="center">
   <img src="frontend/public/logo.png" width="100" alt="UrbanPulse Logo" />
 </p>
 
