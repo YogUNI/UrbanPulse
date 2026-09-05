@@ -1,5 +1,5 @@
 ﻿import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { ShieldCheck, Clock, MapPin, CheckCircle2, Play, Pause, RotateCcw } from 'lucide-react';
+import { ShieldCheck, Clock, MapPin, CheckCircle2, Play, Pause, RotateCcw, AlertTriangle } from 'lucide-react';
 
 export function CitizenBeforeAfter() {
   const [sliderPos, setSliderPos] = useState(50); // percentage 0 to 100
@@ -13,9 +13,9 @@ export function CitizenBeforeAfter() {
     let direction = 1;
     const interval = setInterval(() => {
       setSliderPos(prev => {
-        if (prev >= 88) direction = -1;
-        if (prev <= 12) direction = 1;
-        return prev + direction * 0.8;
+        if (prev >= 85) direction = -1;
+        if (prev <= 15) direction = 1;
+        return prev + direction * 0.75;
       });
     }, 24);
     return () => clearInterval(interval);
@@ -45,15 +45,18 @@ export function CitizenBeforeAfter() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-4 select-none">
-      {/* Interactive Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-2">
+      {/* Top Meta Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-slate-400">Kasus Riil #7291:</span>
-          <span className="text-xs font-bold text-white">Jl. Kebon Jeruk Raya, Jakarta Barat</span>
+          <span className="text-xs font-bold text-white flex items-center gap-1.5">
+            <MapPin size={13} className="text-sky-400" /> Jl. Kebon Jeruk Raya, Jakarta Barat
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setIsAutoPlaying(!isAutoPlaying)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-sky-400 text-xs font-mono text-sky-400 transition cursor-pointer"
           >
@@ -62,6 +65,7 @@ export function CitizenBeforeAfter() {
           </button>
 
           <button
+            type="button"
             onClick={() => { setSliderPos(50); setIsAutoPlaying(false); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-600 text-xs font-mono text-slate-400 hover:text-white transition cursor-pointer"
           >
@@ -80,115 +84,130 @@ export function CitizenBeforeAfter() {
         onTouchEnd={onTouchEnd}
         onMouseLeave={onMouseUp}
         onClick={e => handleMove(e.clientX)}
-        className="relative w-full h-[400px] sm:h-[480px] rounded-3xl overflow-hidden border border-slate-700/80 shadow-[0_20px_60px_rgba(0,0,0,0.8)] cursor-ew-resize bg-slate-950"
+        className="relative w-full h-[420px] sm:h-[480px] rounded-3xl overflow-hidden border border-slate-700/80 shadow-[0_20px_60px_rgba(0,0,0,0.8)] cursor-ew-resize bg-[#020617]"
       >
         {/* ═══════════════════════════════════════════════════════
-            LAYER A (RIGHT): SESUDAH / AFTER (Full width base)
+            LAYER 1 (BASE / RIGHT): SESUDAH / AFTER (SOLID OPAQUE)
         ═══════════════════════════════════════════════════════ */}
-        <div className="absolute inset-0 w-full h-full bg-slate-950 flex flex-col justify-between p-6 sm:p-10 pointer-events-none">
-          {/* Visual Road Representation (Smooth Paved Road with Crisp Markings) */}
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/50" />
-          {/* Subtle Road Asphalt Texture */}
-          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#10b981_1.5px,transparent_1.5px)] [background-size:20px_20px]" />
-          {/* Road Markings Lines */}
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-around opacity-40">
-            <div className="w-20 h-2 bg-white rounded-full shadow-[0_0_10px_white]" />
-            <div className="w-20 h-2 bg-white rounded-full shadow-[0_0_10px_white]" />
-            <div className="w-20 h-2 bg-white rounded-full shadow-[0_0_10px_white]" />
+        <div className="absolute inset-0 w-full h-full bg-[#030712] pointer-events-none">
+          {/* Smooth Paved Asphalt Texture */}
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-[#030712] to-emerald-950/60" />
+          <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#10b981_1.5px,transparent_1.5px)] [background-size:24px_24px]" />
+
+          {/* Road Markings Lines (Crisp clean white markings) */}
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-around opacity-60">
+            <div className="w-24 h-2.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
+            <div className="w-24 h-2.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
+            <div className="w-24 h-2.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
           </div>
 
-          {/* After Content Header */}
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center gap-2 backdrop-blur-md shadow-lg shadow-emerald-500/20">
-              <CheckCircle2 size={15} className="text-emerald-400" />
-              SESUDAH: PERBAIKAN TUNTAS
+          {/* After Center Card (Anchored to the Right half) */}
+          <div className="absolute top-1/2 -translate-y-1/2 right-6 sm:right-12 max-w-xs sm:max-w-sm w-full bg-[#0a0f1d] border border-emerald-500/40 p-5 sm:p-6 rounded-2xl shadow-2xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded border border-emerald-500/30">
+                STATUS: SELESAI DIPERBAIKI
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">18 Jam Pengerjaan</span>
             </div>
-            <div className="text-xs font-mono text-emerald-400 font-bold bg-slate-900/80 px-3 py-1 rounded-lg border border-emerald-500/30">
-              Selesai dalam 18 Jam
-            </div>
-          </div>
 
-          {/* After Center Card */}
-          <div className="relative z-10 text-right max-w-sm ml-auto space-y-3 bg-slate-950/75 backdrop-blur-xl p-6 rounded-2xl border border-emerald-500/30 shadow-2xl">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center ml-auto">
-              <ShieldCheck size={26} />
-            </div>
-            <h4 className="text-xl sm:text-2xl font-black text-white leading-tight">
+            <h4 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              <CheckCircle2 size={20} className="text-emerald-400 flex-shrink-0" />
               Aspal Baru &amp; Marka Rapi
             </h4>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Dikerjakan oleh <strong>Dinas Bina Marga DKI</strong>. Laporan ditutup otomatis dengan bukti foto terverifikasi bagi warga.
-            </p>
-            <div className="inline-block text-[10px] font-mono text-emerald-300 bg-emerald-950/60 px-2.5 py-1 rounded border border-emerald-500/30 font-bold">
-              ✓ TERVALIDASI WARGA 100%
-            </div>
-          </div>
 
-          {/* After Footer */}
-          <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-            <span className="font-mono text-emerald-400 text-[11px]">Tiket Resmi #7291-SLS</span>
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <MapPin size={13} className="text-emerald-400" /> Bebas Hambatan
-            </span>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Dikerjakan langsung oleh <strong>Dinas Bina Marga DKI</strong>. Pengendara kembali aman tanpa resiko terperosok.
+            </p>
+
+            <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-emerald-300 flex items-center justify-between">
+              <span>Bukti Foto Terverifikasi</span>
+              <strong>100% TUNTAS ✓</strong>
+            </div>
           </div>
         </div>
 
         {/* ═══════════════════════════════════════════════════════
-            LAYER B (LEFT): SEBELUM / BEFORE
-            (Clipped cleanly using clip-path, NEVER squeezing text!)
+            LAYER 2 (TOP / LEFT): SEBELUM / BEFORE
+            (100% SOLID OPAQUE, clipped by clipPath!)
         ═══════════════════════════════════════════════════════ */}
         <div
-          className="absolute inset-0 w-full h-full bg-slate-950 flex flex-col justify-between p-6 sm:p-10 pointer-events-none"
+          className="absolute inset-0 w-full h-full bg-[#030712] pointer-events-none"
           style={{
             clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)`,
           }}
         >
-          {/* Visual Road Representation (Damaged Road with Pothole Danger Zone) */}
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-rose-950/40 to-slate-900" />
-          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#ef4444_1.5px,transparent_1.5px)] [background-size:20px_20px]" />
+          {/* Damaged Road Asphalt Texture */}
+          <div className="absolute inset-0 bg-gradient-to-br from-rose-950/70 via-[#030712] to-slate-950" />
+          <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#ef4444_1.5px,transparent_1.5px)] [background-size:24px_24px]" />
 
-          {/* Hazard Pattern Strips */}
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-around opacity-30">
-            <div className="w-16 h-8 border-2 border-dashed border-rose-500 rounded-lg" />
-            <div className="w-24 h-12 border-2 border-dashed border-rose-500 rounded-lg flex items-center justify-center text-xs font-mono text-rose-500 font-bold">
-              LUBANG 45CM
+          {/* Damaged Pothole Hazard Zone Graphic */}
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-around opacity-40">
+            <div className="w-20 h-10 border-2 border-dashed border-rose-500/80 rounded-lg flex items-center justify-center text-[9px] font-mono text-rose-400 font-bold">
+              AMBLES 45CM
             </div>
-            <div className="w-16 h-8 border-2 border-dashed border-rose-500 rounded-lg" />
-          </div>
-
-          {/* Before Content Header */}
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold flex items-center gap-2 backdrop-blur-md shadow-lg shadow-rose-500/20">
-              <Clock size={15} className="text-rose-400" />
-              SEBELUM: DILAPORKAN WARGA
+            <div className="w-28 h-12 border-2 border-dashed border-rose-500/80 rounded-lg flex items-center justify-center text-[9px] font-mono text-rose-400 font-bold">
+              RAWAN KECELAKAAN
             </div>
-            <div className="text-xs font-mono text-rose-400 font-bold bg-slate-900/80 px-3 py-1 rounded-lg border border-rose-500/30">
-              14 Laporan Serentak
+            <div className="w-20 h-10 border-2 border-dashed border-rose-500/80 rounded-lg flex items-center justify-center text-[9px] font-mono text-rose-400 font-bold">
+              BAHAYA HUJAN
             </div>
           </div>
 
-          {/* Before Center Card */}
-          <div className="relative z-10 text-left max-w-sm space-y-3 bg-slate-950/75 backdrop-blur-xl p-6 rounded-2xl border border-rose-500/30 shadow-2xl">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
-              <span className="text-xl">⚠️</span>
+          {/* Before Center Card (Anchored to the Left half) */}
+          <div className="absolute top-1/2 -translate-y-1/2 left-6 sm:left-12 max-w-xs sm:max-w-sm w-full bg-[#130b11] border border-rose-500/40 p-5 sm:p-6 rounded-2xl shadow-2xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono font-bold text-rose-400 bg-rose-950/80 px-2.5 py-1 rounded border border-rose-500/30">
+                STATUS: DILAPORKAN WARGA
+              </span>
+              <span className="text-[10px] font-mono text-amber-400">14 Suara Digabung</span>
             </div>
-            <h4 className="text-xl sm:text-2xl font-black text-white leading-tight">
+
+            <h4 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              <AlertTriangle size={20} className="text-rose-400 flex-shrink-0" />
               Lubang Ambles 45cm
             </h4>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Membahayakan pengendara motor saat hujan. Dilaporkan oleh <strong>14 warga sekitar</strong> melalui UrbanPulse.
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Membahayakan pengendara motor saat hujan. 14 warga sekitar melapor di titik yang sama dalam radius 35m.
             </p>
-            <div className="inline-block text-[10px] font-mono text-rose-300 bg-rose-950/60 px-2.5 py-1 rounded border border-rose-500/30 font-bold">
-              PRIORITAS KRITIS (BUFFER 50M)
+
+            <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-rose-300 flex items-center justify-between">
+              <span>PostGIS 50m Buffer</span>
+              <strong>PRIORITAS KRITIS ⚠️</strong>
             </div>
           </div>
+        </div>
 
-          {/* Before Footer */}
-          <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <MapPin size={13} className="text-rose-400" /> GPS Terkunci Otomatis
-            </span>
-            <span className="font-mono text-rose-400 text-[11px]">Kategori: Jalan Rusak</span>
+        {/* ═══════════════════════════════════════════════════════
+            FIXED CORNER BADGES (STRICTLY SEPARATED, NEVER OVERLAPPING!)
+        ═══════════════════════════════════════════════════════ */}
+        {/* Top-Left: SEBELUM Indicator */}
+        <div className="absolute top-4 left-4 z-20 pointer-events-none">
+          <div className="px-3 py-1 rounded-full bg-slate-950/90 border border-rose-500/60 text-rose-300 text-xs font-bold flex items-center gap-1.5 shadow-xl backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            <span>KONDISI SEBELUMNYA</span>
+          </div>
+        </div>
+
+        {/* Top-Right: SESUDAH Indicator */}
+        <div className="absolute top-4 right-4 z-20 pointer-events-none">
+          <div className="px-3 py-1 rounded-full bg-slate-950/90 border border-emerald-500/60 text-emerald-300 text-xs font-bold flex items-center gap-1.5 shadow-xl backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>HASIL PERBAIKAN DINAS</span>
+          </div>
+        </div>
+
+        {/* Bottom-Left: Geolocation indicator */}
+        <div className="absolute bottom-4 left-4 z-20 pointer-events-none hidden sm:block">
+          <div className="text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800 backdrop-blur-md">
+            Koordinat: -6.1820, 106.8180 (GPS Presisi)
+          </div>
+        </div>
+
+        {/* Bottom-Right: Official Verification indicator */}
+        <div className="absolute bottom-4 right-4 z-20 pointer-events-none hidden sm:block">
+          <div className="text-[10px] font-mono text-emerald-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-emerald-500/30 backdrop-blur-md flex items-center gap-1">
+            <ShieldCheck size={12} /> Tervalidasi Publik 100%
           </div>
         </div>
 
@@ -201,15 +220,15 @@ export function CitizenBeforeAfter() {
           className="absolute top-0 bottom-0 w-1 bg-gradient-to-b from-sky-400 via-white to-cyan-400 cursor-ew-resize z-30"
           style={{ left: `${sliderPos}%` }}
         >
-          {/* Outer glow ring */}
-          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-slate-900 shadow-[0_0_28px_rgba(56,189,248,0.95)] border-2 border-sky-400 flex items-center justify-center font-black text-xs">
+          {/* Glowing central handle */}
+          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-slate-900 shadow-[0_0_24px_rgba(56,189,248,0.95)] border-2 border-sky-400 flex items-center justify-center font-black text-xs">
             <span className="tracking-tighter">‹ | ›</span>
           </div>
         </div>
 
-        {/* Floating Instruction Guide */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-800 text-[10.5px] font-mono text-slate-300 shadow-xl">
-          Geser garis tengah untuk melihat perbandingan
+        {/* Floating Center Guide Tip */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-slate-950/90 backdrop-blur-md px-3.5 py-1 rounded-full border border-slate-800 text-[10px] font-mono text-slate-300 shadow-xl">
+          Geser ke kiri atau kanan
         </div>
       </div>
     </div>
