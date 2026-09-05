@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { AppLogo } from '../components/AppLogo';
 import { CyberParticlesCanvas } from '../components/landing/CyberParticlesCanvas';
 import { CinematicHeroGlobe } from '../components/landing/CinematicHeroGlobe';
@@ -9,9 +9,7 @@ import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
 import {
   MapPin, Camera, CheckCircle2, Shield,
   ArrowRight, LogIn, UserPlus, Sparkles,
-  ChevronDown, HelpCircle, Eye, Activity,
-  Layers, Smartphone, BellRing, Heart,
-  ShieldAlert, RefreshCw, Zap, Award
+  ChevronDown, HelpCircle, Eye, Activity
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -19,6 +17,15 @@ interface LandingPageProps {
   onLogin: (tab?: 'login' | 'register') => void;
   onRegister: () => void;
 }
+
+const NAV_LINKS = [
+  { id: 'alur', label: 'Cara Lapor' },
+  { id: 'simulator-lapor', label: 'Simulasi Lapor' },
+  { id: 'komparasi', label: 'Hasil Nyata' },
+  { id: 'simulasi-dedup', label: 'Teknologi 50m' },
+  { id: 'testimoni', label: 'Suara Warga' },
+  { id: 'faq', label: 'Tanya Jawab' },
+];
 
 const CITIZEN_STEPS = [
   {
@@ -70,11 +77,93 @@ const CITIZEN_FAQS = [
   },
 ];
 
+/* ── Smooth Scroll Reveal Section Component ────────────────── */
+function RevealSection({
+  id,
+  children,
+  className = '',
+}: {
+  id?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <section
+      id={id}
+      ref={ref}
+      className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
+        isVisible
+          ? 'opacity-100 translate-y-0 scale-100'
+          : 'opacity-0 translate-y-10 scale-[0.98]'
+      } ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
 export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeSection, setActiveSection] = useState<string>('hero');
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
 
   const toggleFaq = (idx: number) => {
     setOpenFaq(openFaq === idx ? null : idx);
+  };
+
+  // Real-time Active Section & Scroll Progress Tracking
+  useEffect(() => {
+    const onScroll = () => {
+      // 1. Calculate overall page scroll progress (0 - 100%)
+      const winScroll = document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+      setScrollProgress(scrolled);
+
+      // 2. Identify currently viewed section
+      const sectionIds = ['hero', ...NAV_LINKS.map(l => l.id)];
+      const triggerY = window.innerHeight * 0.35;
+
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= triggerY) {
+            setActiveSection(sectionIds[i]);
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (
@@ -83,16 +172,21 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       <CyberParticlesCanvas />
 
       {/* ══════════════════════════════════════════════════════════════
-          TOP NAVIGATION BAR (Official AppLogo + Glassmorphism)
+          TOP NAVIGATION BAR (With Active Indicator & Progress Bar)
       ══════════════════════════════════════════════════════════════ */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 shadow-lg shadow-black/50">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 shadow-lg shadow-black/50 transition-all duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Official Logo & Branding */}
-          <div className="flex items-center gap-3">
-            <AppLogo size="md" glow className="shadow-lg shadow-sky-500/20" />
+          <div
+            onClick={() => scrollTo('hero')}
+            className="flex items-center gap-3 cursor-pointer select-none group"
+          >
+            <AppLogo size="md" glow className="shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform" />
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-base tracking-tight text-white">UrbanPulse</span>
+                <span className="font-black text-base tracking-tight text-white group-hover:text-sky-300 transition-colors">
+                  UrbanPulse
+                </span>
                 <span className="hidden sm:inline-block text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                   PORTAL WARGA
                 </span>
@@ -103,19 +197,34 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </div>
           </div>
 
-          {/* Quick Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-300">
-            <a href="#alur" className="hover:text-sky-400 transition">Cara Lapor</a>
-            <a href="#simulator-lapor" className="hover:text-sky-400 transition">Simulasi Lapor</a>
-            <a href="#komparasi" className="hover:text-sky-400 transition">Hasil Nyata</a>
-            <a href="#simulasi-dedup" className="hover:text-sky-400 transition">Teknologi 50m</a>
-            <a href="#testimoni" className="hover:text-sky-400 transition">Suara Warga</a>
-            <a href="#faq" className="hover:text-sky-400 transition">Tanya Jawab</a>
+          {/* Nav Links with Dynamic Active Section Pill */}
+          <nav className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-slate-900/60 p-1.5 rounded-full border border-slate-800/80 backdrop-blur-md">
+            {NAV_LINKS.map(link => {
+              const isActive = activeSection === link.id;
+              return (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => scrollTo(link.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs transition-all duration-300 cursor-pointer flex items-center gap-1.5 ${
+                    isActive
+                      ? 'bg-sky-500/25 text-sky-300 border border-sky-400/50 shadow-[0_0_14px_rgba(56,189,248,0.35)] font-bold scale-[1.02]'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                  }`}
+                >
+                  {isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#38bdf8] animate-pulse" />
+                  )}
+                  <span>{link.label}</span>
+                </button>
+              );
+            })}
           </nav>
 
           {/* Real Authentication & Onboarding Buttons */}
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => onLogin('login')}
               className="px-4 py-2 text-xs font-bold text-slate-200 hover:text-white rounded-xl border border-slate-700/90 hover:border-slate-500 transition cursor-pointer flex items-center gap-1.5 bg-slate-900/60"
             >
@@ -124,6 +233,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </button>
 
             <button
+              type="button"
               onClick={onRegister}
               className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 rounded-xl transition shadow-lg shadow-sky-500/30 hover:shadow-sky-400/50 hover:scale-[1.02] cursor-pointer flex items-center gap-1.5"
             >
@@ -132,12 +242,21 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </button>
           </div>
         </div>
+
+        {/* ── Scroll Progress Bar ── */}
+        <div
+          className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.8)] transition-all duration-100"
+          style={{ width: `${scrollProgress}%` }}
+        />
       </header>
 
       {/* ══════════════════════════════════════════════════════════════
-          HERO SECTION: 3D EARTH COMMAND (With Close-Up Camera Transitions)
+          HERO SECTION: 3D EARTH COMMAND
       ══════════════════════════════════════════════════════════════ */}
-      <section className="relative min-h-screen flex flex-col justify-center items-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden">
+      <section
+        id="hero"
+        className="relative min-h-screen flex flex-col justify-center items-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden"
+      >
         {/* Layer 1: Cosmic Nebula Glow Accents */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-sky-500/15 rounded-full blur-[160px] pointer-events-none" />
         <div className="absolute top-10 right-10 w-[400px] h-[400px] bg-cyan-400/10 rounded-full blur-[120px] pointer-events-none" />
@@ -175,6 +294,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
           {/* Main Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
             <button
+              type="button"
               onClick={onRegister}
               className="px-7 py-3.5 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-2xl transition-all shadow-xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
             >
@@ -184,6 +304,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </button>
 
             <button
+              type="button"
               onClick={onEnterApp}
               className="px-7 py-3.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700/80 hover:border-slate-500 transition-all backdrop-blur-md cursor-pointer flex items-center gap-2"
             >
@@ -224,7 +345,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       {/* ══════════════════════════════════════════════════════════════
           SECTION 2: 3 LANGKAH MUDAH BAGI WARGA
       ══════════════════════════════════════════════════════════════ */}
-      <section id="alur" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+      <RevealSection id="alur" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
@@ -266,12 +387,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             })}
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 3: INTERACTIVE REPORT PHONE DEMO
       ══════════════════════════════════════════════════════════════ */}
-      <section id="simulator-lapor" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+      <RevealSection id="simulator-lapor" className="py-24 px-4 sm:px-6 border-t border-slate-900">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <div className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-2">
@@ -312,12 +433,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             <InteractiveReportDemo />
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 4: SEBELUM & SESUDAH (Interactive Before/After Slider)
       ══════════════════════════════════════════════════════════════ */}
-      <section id="komparasi" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+      <RevealSection id="komparasi" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
         <div className="max-w-5xl mx-auto text-center mb-12">
           <div className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest mb-2">
             BUKTI AKUNTABILITAS PUBLIK
@@ -332,12 +453,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
         </div>
 
         <CitizenBeforeAfter />
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 5: SIMULASI POSTGIS 50M DEDUPLIKASI
       ══════════════════════════════════════════════════════════════ */}
-      <section id="simulasi-dedup" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+      <RevealSection id="simulasi-dedup" className="py-24 px-4 sm:px-6 border-t border-slate-900">
         <div className="max-w-5xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
@@ -354,12 +475,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           <DeduplicationSimulator />
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 6: TESTIMONI & SUARA WARGA
       ══════════════════════════════════════════════════════════════ */}
-      <section id="testimoni" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+      <RevealSection id="testimoni" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <div className="text-xs font-mono font-bold text-amber-400 uppercase tracking-widest mb-2">
@@ -375,12 +496,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           <CitizenTestimonials />
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 7: TANYA JAWAB WARGA (FAQ)
       ══════════════════════════════════════════════════════════════ */}
-      <section id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+      <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-14">
             <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
@@ -403,6 +524,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
                   className="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden transition"
                 >
                   <button
+                    type="button"
                     onClick={() => toggleFaq(idx)}
                     className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-slate-200 hover:text-white cursor-pointer"
                   >
@@ -428,12 +550,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             })}
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           SECTION 8: GRAND FINALE CITIZEN CALL TO ACTION
       ══════════════════════════════════════════════════════════════ */}
-      <section className="py-28 px-4 sm:px-6 relative overflow-hidden text-center border-t border-slate-900 bg-slate-950/80">
+      <RevealSection className="py-28 px-4 sm:px-6 relative overflow-hidden text-center border-t border-slate-900 bg-slate-950/80">
         <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_100%,rgba(14,165,233,0.18),transparent_70%)] pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-6">
@@ -456,6 +578,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
             <button
+              type="button"
               onClick={onRegister}
               className="px-8 py-4 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-2xl transition-all shadow-2xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
             >
@@ -465,6 +588,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </button>
 
             <button
+              type="button"
               onClick={() => onLogin('login')}
               className="px-8 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700 transition cursor-pointer flex items-center gap-2"
             >
@@ -473,7 +597,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </button>
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           FOOTER
