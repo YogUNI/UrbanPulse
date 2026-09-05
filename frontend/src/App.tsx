@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import { LoginView } from './pages/LoginView';
+import { LandingPage } from './pages/LandingPage';
 import { CitizenView } from './pages/CitizenView';
 import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
@@ -8,7 +9,7 @@ import { AboutModal } from './components/AboutModal';
 import { AppLogo } from './components/AppLogo';
 import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
-import { LogOut, RefreshCw, Info } from 'lucide-react';
+import { LogOut, RefreshCw, Info, ArrowLeft } from 'lucide-react';
 import api from './services/api';
 
 export function App() {
@@ -17,6 +18,9 @@ export function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  // Landing / login routing for unauthenticated visitors
+  const [showLogin, setShowLogin] = useState(false);
+  const [showPublicMap, setShowPublicMap] = useState(false);
 
   const fetchData = async () => {
     setRefreshing(true);
@@ -40,8 +44,38 @@ export function App() {
     }
   }, [user]);
 
+
   if (!user && !loading) {
-    return <LoginView />;
+    // Show login if user clicked "Masuk Portal"
+    if (showLogin) return <LoginView />;
+    // Show public citizen map if user clicked "Eksplorasi Peta"
+    if (showPublicMap) {
+      return (
+        <div className="flex flex-col h-screen bg-[#020617] text-white">
+          <header className="h-12 bg-slate-950/90 border-b border-slate-800 px-4 flex items-center gap-3 z-20">
+            <button
+              onClick={() => setShowPublicMap(false)}
+              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition cursor-pointer"
+            >
+              <ArrowLeft size={14} /> Kembali ke Landing
+            </button>
+            <span className="text-[10px] font-mono text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full">
+              Mode Publik — Peta Tanpa Login
+            </span>
+          </header>
+          <main className="flex-1 overflow-hidden">
+            <CitizenView reports={reports} categories={categories} onRefresh={fetchData} />
+          </main>
+        </div>
+      );
+    }
+    // Default: show landing page
+    return (
+      <LandingPage
+        onEnterApp={() => setShowPublicMap(true)}
+        onLogin={() => setShowLogin(true)}
+      />
+    );
   }
 
   if (loading) {
@@ -51,6 +85,7 @@ export function App() {
       </div>
     );
   }
+
 
   return (
     <div className="flex flex-col h-screen bg-slate-50 text-slate-900">
