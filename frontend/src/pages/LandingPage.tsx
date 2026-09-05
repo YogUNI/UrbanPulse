@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppLogo } from '../components/AppLogo';
 import { CyberParticlesCanvas } from '../components/landing/CyberParticlesCanvas';
 import { CinematicHeroGlobe } from '../components/landing/CinematicHeroGlobe';
@@ -79,13 +79,13 @@ const CITIZEN_FAQS = [
 
 /* ── Smooth Scroll Reveal Section Component ────────────────── */
 function RevealSection({
-  id,
   children,
   className = '',
+  id,
 }: {
-  id?: string;
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -93,26 +93,29 @@ function RevealSection({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const obs = new IntersectionObserver(
+
+    const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
+          observer.unobserve(el);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.08 }
     );
-    obs.observe(el);
-    return () => obs.disconnect();
+
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   return (
     <section
       id={id}
       ref={ref}
-      className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
+      className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] [will-change:opacity,transform] transform ${
         isVisible
           ? 'opacity-100 translate-y-0 scale-100'
-          : 'opacity-0 translate-y-10 scale-[0.98]'
+          : 'opacity-0 translate-y-8 scale-[0.98]'
       } ${className}`}
     >
       {children}
@@ -123,40 +126,70 @@ function RevealSection({
 export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeSection, setActiveSection] = useState<string>('hero');
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const toggleFaq = (idx: number) => {
     setOpenFaq(openFaq === idx ? null : idx);
   };
 
-  // Real-time Active Section & Scroll Progress Tracking
+  // 120 FPS Scroll Progress Bar (Direct DOM update without triggering React re-renders)
   useEffect(() => {
-    const onScroll = () => {
-      // 1. Calculate overall page scroll progress (0 - 100%)
-      const winScroll = document.documentElement.scrollTop;
+    let ticking = false;
+
+    const updateScrollProgress = () => {
+      const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
       const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
       const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
-      setScrollProgress(scrolled);
+      if (progressBarRef.current) {
+        progressBarRef.current.style.width = `${scrolled}%`;
+      }
+      ticking = false;
+    };
 
-      // 2. Identify currently viewed section
-      const sectionIds = ['hero', ...NAV_LINKS.map(l => l.id)];
-      const triggerY = window.innerHeight * 0.35;
-
-      for (let i = sectionIds.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionIds[i]);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= triggerY) {
-            setActiveSection(sectionIds[i]);
-            break;
-          }
-        }
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateScrollProgress);
+        ticking = true;
       }
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    updateScrollProgress();
+
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // 120 FPS Active Section Tracker via Browser Native IntersectionObserver (Zero layout thrashing)
+  useEffect(() => {
+    const sectionIds = ['hero', ...NAV_LINKS.map((l) => l.id)];
+    const observedElements: HTMLElement[] = [];
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      {
+        rootMargin: '-20% 0px -55% 0px',
+        threshold: 0,
+      }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        observer.observe(el);
+        observedElements.push(el);
+      }
+    });
+
+    return () => {
+      observedElements.forEach((el) => observer.unobserve(el));
+      observer.disconnect();
+    };
   }, []);
 
   const scrollTo = (id: string) => {
@@ -245,8 +278,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
         {/* ── Scroll Progress Bar ── */}
         <div
-          className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.8)] transition-all duration-100"
-          style={{ width: `${scrollProgress}%` }}
+          ref={progressBarRef}
+          className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.8)] will-change-[width] pointer-events-none"
+          style={{ width: '0%' }}
         />
       </header>
 

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import GlobeLib from 'globe.gl';
 import * as THREE from 'three';
 import { ZoomIn, Sun, Moon } from 'lucide-react';
@@ -139,8 +139,26 @@ export function CinematicHeroGlobe() {
     });
     ro.observe(el);
 
+    // Pause WebGL animations when hero is scrolled out of viewport to preserve 120 FPS
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!globeRef.current) return;
+        const g = globeRef.current;
+        if (entry.isIntersecting) {
+          if (typeof g.resumeAnimation === 'function') g.resumeAnimation();
+          if (g.controls()) g.controls().autoRotate = true;
+        } else {
+          if (typeof g.pauseAnimation === 'function') g.pauseAnimation();
+          if (g.controls()) g.controls().autoRotate = false;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+
     return () => {
       ro.disconnect();
+      io.disconnect();
       try {
         globe._destructor?.();
       } catch {
