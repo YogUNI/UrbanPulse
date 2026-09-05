@@ -103,21 +103,21 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50 text-slate-900">
+    <div className="flex flex-col h-screen bg-[#020617] text-white">
       {/* Header */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between z-20 shadow-xs">
+      <header className="h-16 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-6 flex items-center justify-between z-20 shadow-lg shadow-black/50">
         <div className="flex items-center gap-3">
-          <AppLogo size="md" className="shadow-md" />
+          <AppLogo size="md" glow className="shadow-md" />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-black tracking-tight text-slate-800">UrbanPulse</h1>
+              <h1 className="text-base font-black tracking-tight text-white">UrbanPulse</h1>
               <span
-                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
                   user?.role === 'admin'
-                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
                     : user?.role === 'officer'
-                    ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                    : 'bg-blue-100 text-blue-800 border border-blue-200'
+                    ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30 shadow-[0_0_10px_rgba(168,85,247,0.2)]'
+                    : 'bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-[0_0_10px_rgba(56,189,248,0.2)]'
                 }`}
               >
                 {user?.role} Portal
@@ -136,30 +136,30 @@ export function App() {
           {/* Tombol About Modal */}
           <button
             onClick={() => setIsAboutOpen(true)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
           >
-            <Info size={14} className="text-blue-600" /> Tentang Sistem
+            <Info size={14} className="text-sky-400" /> Tentang Sistem
           </button>
 
           <button
             onClick={fetchData}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl transition cursor-pointer border border-transparent hover:border-slate-800"
             title="Segarkan Data"
           >
-            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            <RefreshCw size={16} className={refreshing ? 'animate-spin text-sky-400' : ''} />
           </button>
 
           {/* In-App Notifications Bell */}
           <NotificationBell />
 
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+          <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
             <div className="text-right hidden md:block">
-              <div className="text-xs font-bold text-slate-800">{user?.name}</div>
+              <div className="text-xs font-bold text-slate-200">{user?.name}</div>
               <div className="text-[10px] text-slate-400">{user?.email}</div>
             </div>
             <button
               onClick={logout}
-              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl transition cursor-pointer border border-transparent hover:border-rose-900/50"
               title="Keluar"
             >
               <LogOut size={18} />

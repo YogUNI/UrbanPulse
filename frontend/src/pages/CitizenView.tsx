@@ -24,12 +24,12 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_BADGE: Record<string, string> = {
-  pending: 'bg-red-100 text-red-700',
-  under_review: 'bg-amber-100 text-amber-700',
-  verified: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-purple-100 text-purple-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
-  rejected: 'bg-slate-100 text-slate-500',
+  pending: 'bg-rose-500/15 text-rose-300 border border-rose-500/30',
+  under_review: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+  verified: 'bg-sky-500/15 text-sky-300 border border-sky-500/30',
+  in_progress: 'bg-purple-500/15 text-purple-300 border border-purple-500/30',
+  resolved: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+  rejected: 'bg-slate-800 text-slate-400 border border-slate-700',
 };
 
 // ─── Props ──────────────────────────────────────────────────────────────────
@@ -174,41 +174,41 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   const renderCard = (report: Report, showActions: boolean) => (
     <div
       key={report.id}
-      className="p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/20 transition space-y-2 group"
+      className="p-3.5 rounded-2xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md hover:shadow-sky-500/10"
     >
       {/* Top: Category badge + Status badge */}
       <div className="flex items-center justify-between gap-1 flex-wrap">
-        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60">
           {report.category_name}
         </span>
-        <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-100 text-slate-500'}`}>
+        <span className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-800 text-slate-400'}`}>
           {STATUS_LABEL[report.status] || report.status}
         </span>
       </div>
 
       {/* Title + Description */}
-      <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{report.title}</h4>
-      <p className="text-[11px] text-slate-500 line-clamp-2">{report.description}</p>
+      <h4 className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors line-clamp-1">{report.title}</h4>
+      <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{report.description}</p>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
-        <span className="flex items-center gap-1 text-blue-600 font-bold">
+      <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]">
+        <span className="flex items-center gap-1 text-sky-400 font-bold">
           <ThumbsUp size={11} /> {report.confirmation_count}
         </span>
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           {/* Edit/Delete: only for pending reports in "mine" tab */}
           {showActions && report.status === 'pending' && (
             <>
               <button
                 onClick={() => openEdit(report)}
-                className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer transition"
+                className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-950/40 rounded-lg cursor-pointer transition"
                 title="Edit Laporan"
               >
                 <Pencil size={13} />
               </button>
               <button
                 onClick={() => setDeleteModal({ open: true, reportId: report.id, title: report.title })}
-                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition"
+                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg cursor-pointer transition"
                 title="Hapus Laporan"
               >
                 <Trash2 size={13} />
@@ -220,14 +220,14 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               setDiscussionReport(report);
               setIsDiscussionOpen(true);
             }}
-            className="flex items-center gap-0.5 text-slate-500 hover:text-blue-600 font-bold hover:underline cursor-pointer px-1 py-1"
+            className="flex items-center gap-1 text-slate-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
             title="Diskusi Komunitas"
           >
             <MessageSquare size={12} /> Diskusi
           </button>
           <button
             onClick={() => viewAuditTrail(report)}
-            className="flex items-center gap-0.5 text-blue-600 font-bold hover:underline cursor-pointer px-1 py-1"
+            className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
           >
             <History size={12} /> Riwayat
           </button>
@@ -242,7 +242,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
       {/* ── Collapsible Sidebar ── */}
       <div
         className={`
-          bg-white border-r border-slate-200 flex flex-col z-10 shadow-sm
+          bg-slate-950/90 backdrop-blur-xl border-r border-slate-800/90 flex flex-col z-10 shadow-2xl text-white
           transition-all duration-300 ease-in-out overflow-hidden flex-shrink-0
           ${sidebarOpen ? 'w-80 xl:w-96' : 'w-0'}
         `}
@@ -251,22 +251,24 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         <div className="w-80 xl:w-96 flex flex-col h-full">
 
           {/* Header */}
-          <div className="p-4 border-b border-slate-100 space-y-3 flex-shrink-0">
+          <div className="p-4 border-b border-slate-800/80 space-y-3 flex-shrink-0 bg-slate-950/40">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <MapPin size={15} className="text-blue-600" /> Laporan Masalah
+              <h2 className="font-bold text-white text-sm flex items-center gap-1.5">
+                <MapPin size={15} className="text-sky-400" /> Laporan Masalah
               </h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full">
+              <span className="text-[11px] font-bold px-2 py-0.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 rounded-full shadow-[0_0_8px_rgba(56,189,248,0.2)]">
                 {sidebarTab === 'all' ? filteredReports.length : myReports.length}
               </span>
             </div>
 
             {/* Tabs */}
-            <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <div className="flex bg-slate-900/90 p-1 rounded-xl text-xs font-bold border border-slate-800">
               <button
                 onClick={() => setSidebarTab('all')}
                 className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  sidebarTab === 'all' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                  sidebarTab === 'all'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-xs'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
                 <MapPin size={12} /> Semua
@@ -274,7 +276,9 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
               <button
                 onClick={() => setSidebarTab('mine')}
                 className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  sidebarTab === 'mine' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                  sidebarTab === 'mine'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-xs'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
                 <User2 size={12} /> Laporan Saya
@@ -283,12 +287,12 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
 
             {/* Category filter — only on "Semua" tab */}
             {sidebarTab === 'all' && (
-              <div className="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+              <div className="flex items-center gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-800 text-xs">
                 <ListFilter size={13} className="text-slate-400 flex-shrink-0" />
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="bg-transparent w-full text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                  className="bg-transparent w-full text-xs font-semibold text-slate-200 focus:outline-none cursor-pointer [&>option]:bg-slate-900 [&>option]:text-white"
                 >
                   <option value="">Semua Kategori</option>
                   {categories.map((c) => (
@@ -303,8 +307,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {sidebarTab === 'all' ? (
               filteredReports.length === 0 ? (
-                <div className="text-center text-slate-300 text-xs pt-10 space-y-2">
-                  <MapPin size={32} className="mx-auto" />
+                <div className="text-center text-slate-500 text-xs pt-10 space-y-2">
+                  <MapPin size={32} className="mx-auto text-slate-600" />
                   <p>Belum ada laporan</p>
                 </div>
               ) : (
@@ -315,10 +319,10 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
                 Memuat laporan Anda...
               </div>
             ) : myReports.length === 0 ? (
-              <div className="text-center text-slate-300 text-xs pt-10 space-y-2">
-                <FileText size={32} className="mx-auto" />
+              <div className="text-center text-slate-500 text-xs pt-10 space-y-2">
+                <FileText size={32} className="mx-auto text-slate-600" />
                 <p>Anda belum pernah membuat laporan.</p>
-                <p className="text-blue-500 font-semibold cursor-pointer" onClick={handleStartReport}>
+                <p className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer" onClick={handleStartReport}>
                   Buat laporan pertama Anda →
                 </p>
               </div>
@@ -334,12 +338,12 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         {/* Sidebar Toggle */}
         <button
           onClick={() => setSidebarOpen((v) => !v)}
-          className="absolute left-2 top-1/2 -translate-y-1/2 z-[450] w-7 h-14 bg-white border border-slate-200 rounded-r-xl shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-50 transition"
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-[450] w-7 h-14 bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white rounded-r-xl shadow-xl flex items-center justify-center cursor-pointer hover:bg-slate-800 transition backdrop-blur-md"
           title={sidebarOpen ? 'Sembunyikan sidebar' : 'Tampilkan sidebar'}
         >
           {sidebarOpen
-            ? <ChevronLeft size={14} className="text-slate-500" />
-            : <ChevronRight size={14} className="text-slate-500" />}
+            ? <ChevronLeft size={14} className="text-slate-300" />
+            : <ChevronRight size={14} className="text-slate-300" />}
         </button>
 
         {/* Picker Mode Banner */}
@@ -425,7 +429,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         <div className="absolute bottom-6 right-6 z-[400]">
           <button
             onClick={handleStartReport}
-            className="px-5 py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl shadow-xl hover:shadow-2xl font-black text-sm flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
+            className="px-5 py-3.5 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white rounded-2xl shadow-xl shadow-sky-500/30 hover:shadow-sky-400/50 font-black text-sm flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
           >
             <PlusCircle size={20} />
             <span>Buat Laporan</span>
@@ -435,28 +439,28 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
 
       {/* ── Audit Trail Modal ── */}
       {historyData && (
-        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+          <div className="bg-slate-900 border border-slate-800 text-white max-w-md w-full rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-800">Linimasa Audit Trail</h3>
+                <h3 className="text-sm font-bold text-white">Linimasa Audit Trail</h3>
                 <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{historyTitle}</p>
               </div>
               <button
                 onClick={() => setHistoryData(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer transition"
               >
                 <X size={16} />
               </button>
             </div>
             <div className="space-y-3 max-h-72 overflow-y-auto">
               {historyData.map((h: any) => (
-                <div key={h.id} className="relative pl-6 pb-2 border-l-2 border-blue-200 last:border-l-0 text-xs">
-                  <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-blue-600" />
-                  <div className="font-bold text-slate-800 uppercase text-[10px] tracking-wider">
+                <div key={h.id} className="relative pl-6 pb-2 border-l-2 border-sky-500/40 last:border-l-0 text-xs">
+                  <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                  <div className="font-bold text-sky-300 uppercase text-[10px] tracking-wider">
                     {STATUS_LABEL[h.status] || h.status.replace('_', ' ')}
                   </div>
-                  <div className="text-[11px] text-slate-600 mt-0.5">{h.notes || 'Status diperbarui'}</div>
+                  <div className="text-[11px] text-slate-300 mt-0.5">{h.notes || 'Status diperbarui'}</div>
                   <div className="text-[10px] text-slate-400 mt-0.5">
                     {new Date(h.changed_at).toLocaleString('id-ID')} · Oleh:{' '}
                     {h.changer_name || 'Sistem (Otomatis)'}
@@ -470,24 +474,24 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
 
       {/* ── Edit Modal ── */}
       {editModal.open && editModal.report && (
-        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white max-w-md w-full rounded-2xl shadow-2xl overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+          <div className="bg-slate-900 border border-slate-800 text-white max-w-md w-full rounded-3xl shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
               <div>
-                <h3 className="font-bold text-slate-800">Edit Laporan</h3>
+                <h3 className="font-bold text-white">Edit Laporan</h3>
                 <p className="text-xs text-slate-400 mt-0.5">Hanya laporan berstatus <em>pending</em> yang bisa diedit</p>
               </div>
-              <button onClick={() => setEditModal({ open: false, report: null })} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+              <button onClick={() => setEditModal({ open: false, report: null })} className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer transition">
                 <X size={16} />
               </button>
             </div>
             <form onSubmit={handleEditSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kategori</label>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Kategori</label>
                 <select
                   value={editData.category_id}
                   onChange={(e) => setEditData({ ...editData, category_id: e.target.value })}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white focus:outline-none focus:border-sky-400"
                   required
                 >
                   {categories.map((c) => (
@@ -496,30 +500,30 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Judul Laporan</label>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Judul Laporan</label>
                 <input
                   type="text"
                   value={editData.title}
                   onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Deskripsi</label>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Deskripsi</label>
                 <textarea
                   rows={3}
                   value={editData.description}
                   onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 resize-none"
                   required
                 />
               </div>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setEditModal({ open: false, report: null })} className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEditModal({ open: false, report: null })} className="px-4 py-2 text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl cursor-pointer transition">
                   Batal
                 </button>
-                <button type="submit" disabled={editLoading} className="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 rounded-xl cursor-pointer shadow-md transition">
+                <button type="submit" disabled={editLoading} className="px-5 py-2 text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 disabled:opacity-50 rounded-xl cursor-pointer shadow-lg shadow-sky-500/30 transition">
                   {editLoading ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </button>
               </div>
