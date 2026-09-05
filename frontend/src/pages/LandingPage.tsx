@@ -1,411 +1,498 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { SidebarTelemetry, LogEntry } from '../components/landing/SidebarTelemetry';
-import { PressureGauge } from '../components/landing/PressureGauge';
-import { DbscanGlobe } from '../components/landing/DbscanGlobe';
-import { DispatchSimulation } from '../components/landing/DispatchSimulation';
-import { TerminalCTA } from '../components/landing/TerminalCTA';
+﻿import React, { useState } from 'react';
+import { LandingHeroGlobe } from '../components/LandingHeroGlobe';
+import { CitizenBeforeAfter } from '../components/landing/CitizenBeforeAfter';
 import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
 import {
-  Activity, Map, ShieldCheck, Zap,
-  Navigation, AlertTriangle, ChevronRight,
-  Database, Cpu, Clock, Layers, ArrowRight
+  MapPin, Camera, CheckCircle2, Shield,
+  ArrowRight, LogIn, UserPlus, Sparkles,
+  ChevronDown, HelpCircle, Eye, Activity,
+  Layers, Smartphone, BellRing
 } from 'lucide-react';
 
 interface LandingPageProps {
   onEnterApp: () => void;
-  onLogin: () => void;
+  onLogin: (tab?: 'login' | 'register') => void;
+  onRegister: () => void;
 }
 
-const LOG_TEMPLATES: Omit<LogEntry, 'id' | 'time'>[] = [
-  { type: 'warn', msg: '[INCOMING] Jalan Ambles · Jl. Panjang, Kebon Jeruk' },
-  { type: 'ai',   msg: '[DBSCAN] Hotspot klaster #1 terdeteksi: 14 laporan baru' },
-  { type: 'ok',   msg: '[POSTGIS] 3 laporan disatukan (Buffer ST_DWithin 41.2m)' },
-  { type: 'info', msg: '[DISPATCH] Unit TR-08 ditugaskan ke Jl. Kebon Jeruk' },
-  { type: 'warn', msg: '[INCOMING] Genangan Air 40cm · Ciledug Raya, Tangerang' },
-  { type: 'ok',   msg: '[SELESAI] Tiket #7190 divalidasi dengan foto pengerjaan' },
-  { type: 'ai',   msg: '[PREDICT] Probabilitas banjir meningkat: Curah hujan 78mm' },
-  { type: 'info', msg: '[SYNC] Database sinkronisasi 2,847 titik spasial aktif' },
-  { type: 'warn', msg: '[INCOMING] Lampu Penerangan Padam · Tol Jagorawi KM 12' },
-  { type: 'ok',   msg: '[POSTGIS] Deduplikasi otomatis: 2 laporan serupa digabung' },
+const CITIZEN_STEPS = [
+  {
+    step: '01',
+    icon: Camera,
+    title: 'Jepret Foto di Lokasi',
+    desc: 'Temukan jalan berlubang, lampu padam, atau tumpukan sampah? Cukup buka kamera HP dan ambil foto buktinya dalam hitungan detik.',
+    tag: 'Tanpa Formulir Ribet',
+    color: 'from-sky-500 to-cyan-400',
+  },
+  {
+    step: '02',
+    icon: MapPin,
+    title: 'GPS Otomatis & AI Dedup',
+    desc: 'Lokasimu otomatis terkunci dengan akurasi tinggi. Jika tetangga sudah melapor di radius 50m, suaramu digabung untuk melipatgandakan prioritas penanganan.',
+    tag: 'PostGIS 50m Buffer',
+    color: 'from-cyan-400 to-emerald-400',
+  },
+  {
+    step: '03',
+    icon: CheckCircle2,
+    title: 'Dinas Turun & Pantau Tuntas',
+    desc: 'Laporan langsung diteruskan ke petugas dinas terkait. Pantau linimasa pengerjaan secara transparan dan lihat foto hasil perbaikan saat tuntas.',
+    tag: '100% Akuntabel',
+    color: 'from-emerald-400 to-teal-500',
+  },
 ];
 
-function getCurrentTimeStr(): string {
-  const d = new Date();
-  return `${d.getHours().toString().padStart(2, '0')}:${d
-    .getMinutes()
-    .toString()
-    .padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
-}
+const CITIZEN_FAQS = [
+  {
+    q: 'Apakah layanan UrbanPulse ini gratis untuk seluruh warga?',
+    a: 'Ya, 100% gratis selamanya! UrbanPulse didedikasikan sebagai sarana partisipasi publik untuk mewujudkan kota yang lebih aman, bersih, dan nyaman bagi semua orang.',
+  },
+  {
+    q: 'Bagaimana jika saya tidak tahu koordinat atau nama jalan persisnya?',
+    a: 'Jangan khawatir! Cukup izinkan akses lokasi di browser ponselmu atau ketuk langsung titik lokasi di peta interaktif. Sistem otomatis mengisi alamat dan koordinat GPS secara presisi.',
+  },
+  {
+    q: 'Berapa lama laporan saya akan ditindaklanjuti oleh dinas?',
+    a: 'Laporan langsung masuk ke dashboard pemantau dalam hitungan detik. Rata-rata verifikasi awal berlangsung kurang dari 2 jam, dan penugasan tim lapangan beroperasi di bawah 24 jam.',
+  },
+  {
+    q: 'Apakah saya bisa melihat peta masalah kota tanpa perlu membuat akun?',
+    a: 'Bisa banget! Klik tombol "Jelajahi Peta Tanpa Login" di atas untuk langsung melihat peta interaktif 2D dan 3D di sekeliling wilayah kotamu.',
+  },
+  {
+    q: 'Apakah data pribadi saya aman saat melaporkan?',
+    a: 'Sangat aman. UrbanPulse menerapkan enkripsi data dan hanya menampilkan deskripsi insiden serta foto perbaikan kepada publik tanpa menyebarluaskan identitas pribadimu.',
+  },
+];
 
-export function LandingPage({ onEnterApp, onLogin }: LandingPageProps) {
-  const [activeSection, setActiveSection] = useState(0);
-  const [gaugeValue, setGaugeValue] = useState(12);
-  const [logs, setLogs] = useState<LogEntry[]>([
-    { id: 1, time: getCurrentTimeStr(), type: 'info', msg: '[SYS] UrbanPulse Node Spasial diinisialisasi' },
-    { id: 2, time: getCurrentTimeStr(), type: 'ok',   msg: '[OK] Koneksi database PostgreSQL/PostGIS tersambung' },
-    { id: 3, time: getCurrentTimeStr(), type: 'ai',   msg: '[AI] Mesin DBSCAN siap memindai anomali spasial' },
-  ]);
+export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProps) {
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const actRefs = [
-    useRef<HTMLDivElement>(null),
-    useRef<HTMLDivElement>(null),
-    useRef<HTMLDivElement>(null),
-    useRef<HTMLDivElement>(null),
-    useRef<HTMLDivElement>(null),
-    useRef<HTMLDivElement>(null),
-  ];
-
-  // Increment gauge tension with cap
-  const addGauge = useCallback((amount: number) => {
-    setGaugeValue(prev => Math.min(100, prev + amount));
-  }, []);
-
-  // Periodic streaming logs
-  useEffect(() => {
-    let count = 4;
-    const interval = setInterval(() => {
-      const template = LOG_TEMPLATES[count % LOG_TEMPLATES.length];
-      setLogs(prev => [
-        ...prev.slice(-25),
-        {
-          id: count++,
-          time: getCurrentTimeStr(),
-          type: template.type,
-          msg: template.msg,
-        },
-      ]);
-    }, 2400);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Track active section on scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollPos = window.scrollY + window.innerHeight * 0.35;
-      actRefs.forEach((ref, index) => {
-        if (ref.current) {
-          const top = ref.current.offsetTop;
-          const height = ref.current.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(index);
-            // Gradually increment gauge as user scrolls deeper
-            setGaugeValue(prev => Math.max(prev, (index / 5) * 85 + 10));
-          }
-        }
-      });
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const navigateToSection = (idx: number) => {
-    const target = actRefs[idx]?.current;
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
+  const toggleFaq = (idx: number) => {
+    setOpenFaq(openFaq === idx ? null : idx);
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-white selection:bg-sky-500/30 selection:text-sky-200">
-      {/* ── 1. Live Surface Sidebar (Desktop) & TopBar (Mobile) ── */}
-      <SidebarTelemetry
-        logs={logs}
-        gaugeValue={gaugeValue}
-        activeSection={activeSection}
-        onNavigateSection={navigateToSection}
-      />
+    <div className="min-h-screen bg-[#020617] text-white selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden font-sans">
+      {/* ══════════════════════════════════════════════════════════════
+          TOP NAVIGATION BAR (Glassmorphism & Floating)
+      ══════════════════════════════════════════════════════════════ */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/60 shadow-lg shadow-black/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          {/* Logo & Beacon */}
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-sky-500/30">
+              <Activity size={18} className="text-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-black text-base tracking-tight text-white">UrbanPulse</span>
+                <span className="hidden sm:inline-block text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  Portal Warga
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-400 hidden sm:block">
+                Sistem Pelaporan &amp; Perbaikan Kota Cerdas
+              </p>
+            </div>
+          </div>
 
-      {/* ── 2. Signature Move: The City Pressure Gauge ── */}
-      <PressureGauge value={gaugeValue} />
+          {/* Nav Links */}
+          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-300">
+            <a href="#alur" className="hover:text-sky-400 transition">Cara Lapor</a>
+            <a href="#komparasi" className="hover:text-sky-400 transition">Hasil Nyata</a>
+            <a href="#simulasi" className="hover:text-sky-400 transition">Simulasi 50m</a>
+            <a href="#keunggulan" className="hover:text-sky-400 transition">Fitur Warga</a>
+            <a href="#faq" className="hover:text-sky-400 transition">Tanya Jawab</a>
+          </nav>
 
-      {/* ── 3. Main Stream Canvas (Offset for Sidebar on Large Screens) ── */}
-      <main className="lg:ml-64 pt-14 lg:pt-0">
+          {/* Action CTAs: Masuk & Daftar */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => onLogin('login')}
+              className="px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white rounded-xl border border-slate-700/80 hover:border-slate-500 transition cursor-pointer flex items-center gap-1.5"
+            >
+              <LogIn size={13} className="text-sky-400" />
+              <span>Masuk</span>
+            </button>
 
-        {/* ═══ ACT 0: Telemetri Pusat / System Operational ═══ */}
+            <button
+              onClick={onRegister}
+              className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 rounded-xl transition shadow-lg shadow-sky-500/25 hover:shadow-sky-400/40 hover:scale-[1.02] cursor-pointer flex items-center gap-1.5"
+            >
+              <UserPlus size={13} />
+              <span>Daftar Akun</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ══════════════════════════════════════════════════════════════
+          HERO SECTION: 3D EARTH COMMAND (After Effects Immersive)
+      ══════════════════════════════════════════════════════════════ */}
+      <section className="relative min-h-screen flex flex-col justify-center items-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden">
+        {/* Layer 1: Ambient Space Orbs */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-sky-500/10 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-cyan-400/8 rounded-full blur-[100px] pointer-events-none" />
+
+        {/* Layer 2: 3D Interactive Three.js Earth Globe (Behind text) */}
+        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-85 pointer-events-auto">
+          <div className="w-full h-full max-w-5xl mx-auto" style={{ transform: 'translateY(8%)' }}>
+            <LandingHeroGlobe />
+          </div>
+        </div>
+
+        {/* Layer 3: Scrim for crystal clear readability */}
         <div
-          ref={actRefs[0]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-16 border-b border-slate-900 relative overflow-hidden"
-        >
-          {/* Subtle Ambient Background Gradient */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-sky-600/10 rounded-full blur-3xl pointer-events-none -mr-32 -mt-32" />
+          className="absolute inset-0 z-10 pointer-events-none"
+          style={{
+            background: 'radial-gradient(ellipse 70% 65% at 50% 50%, rgba(2,6,23,0.35) 0%, rgba(2,6,23,0.85) 75%, #020617 100%)',
+          }}
+        />
 
-          <div className="max-w-5xl mx-auto w-full relative z-10">
-            {/* Live Operational Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-mono text-slate-300 mb-6">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>SISTEM PENGAWASAN SPASIAL AKTIF</span>
-              <span className="text-slate-600">·</span>
-              <span className="text-sky-400">120 FPS WEBGL</span>
+        {/* Layer 4: Content */}
+        <div className="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center gap-6">
+          {/* Eyebrow Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold backdrop-blur-md shadow-lg shadow-sky-500/10">
+            <Sparkles size={14} className="text-cyan-400" />
+            <span>Gerakan Gotong Royong Digital Warga Indonesia</span>
+          </div>
+
+          {/* Main Cinematic Title */}
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white">
+            Temukan Masalah di Jalan?
+            <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
+              Foto. Laporkan. Selesai.
+            </span>
+          </h1>
+
+          <p className="max-w-2xl text-slate-300 text-sm sm:text-base md:text-lg leading-relaxed font-normal">
+            Bukan sekadar formulir aduan biasa. UrbanPulse menghubungkan suaramu langsung ke dinas terkait
+            dengan akurasi GPS presisi, visualisasi peta 3D, dan pemantauan perbaikan transparan hingga tuntas.
+          </p>
+
+          {/* Main CTAs */}
+          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+            <button
+              onClick={onRegister}
+              className="px-7 py-3.5 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-bold text-sm rounded-2xl transition-all shadow-xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
+            >
+              <UserPlus size={16} />
+              Daftar Akun Warga (Gratis)
+              <ArrowRight size={15} />
+            </button>
+
+            <button
+              onClick={onEnterApp}
+              className="px-7 py-3.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700/80 hover:border-slate-500 transition-all backdrop-blur-md cursor-pointer flex items-center gap-2"
+            >
+              <Eye size={16} className="text-sky-400" />
+              Jelajahi Peta Tanpa Login
+            </button>
+          </div>
+
+          {/* Floating After Effects Style Live Info Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-3xl mt-6 pt-4 border-t border-slate-800/60">
+            <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md text-left">
+              <div className="text-[10px] font-mono text-emerald-400 font-bold mb-1 flex items-center gap-1.5">
+                <CheckCircle2 size={12} /> STATUS: DIVERIFIKASI
+              </div>
+              <div className="text-xs font-bold text-white">Jalan Rusak Teraspal</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Jl. Kebon Jeruk, Jakarta Barat</div>
             </div>
 
-            {/* Main Headline */}
-            <h1 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight mb-6">
-              Infrastruktur Kota Cerdas<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-500">
-                Yang Mampu Mendiagnosis Dirinya Sendiri.
+            <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md text-left">
+              <div className="text-[10px] font-mono text-sky-400 font-bold mb-1 flex items-center gap-1.5">
+                <MapPin size={12} /> BUFFER 50 METER
+              </div>
+              <div className="text-xs font-bold text-white">Deduplikasi Otomatis</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">14 suara disatukan jadi 1 tiket</div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md text-left">
+              <div className="text-[10px] font-mono text-amber-400 font-bold mb-1 flex items-center gap-1.5">
+                <Shield size={12} /> AKUNTABILITAS
+              </div>
+              <div className="text-xs font-bold text-white">Foto Bukti Terbuka</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Warga bisa melihat hasil kerja dinas</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 2: 3 LANGKAH MUDAH BAGI WARGA (Citizen Workflow)
+      ══════════════════════════════════════════════════════════════ */}
+      <section id="alur" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
+              SEKILAS ALUR PELAPORAN
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">
+              Semudah Memotret,<br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300">
+                Secepat Itu Kota Membaik.
               </span>
-            </h1>
-
-            <p className="text-slate-400 text-sm md:text-base max-w-2xl leading-relaxed mb-8">
-              Bukan sekadar formulir laporan biasa. UrbanPulse adalah sistem saraf digital perkotaan
-              yang menggabungkan akurasi spasial <strong>PostGIS 50m</strong>, visualisasi <strong>Globe 3D 120 FPS</strong>,
-              dan klasterisasi AI <strong>DBSCAN</strong> untuk mengatasi keluhan warga tanpa jeda birokrasi.
+            </h2>
+            <p className="text-slate-400 text-sm mt-4">
+              Tidak perlu lagi bingung harus menghubungi dinas mana. Ikuti 3 langkah praktis ini langsung dari HP Anda.
             </p>
-
-            {/* Quick Metrics HUD */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-              {[
-                { label: 'Akurasi Buffer', val: '50 Meter', sub: 'PostGIS ST_DWithin', color: 'text-sky-400' },
-                { label: 'Render WebGL', val: '120 FPS', sub: 'Three.js Hardware Dual-Mount', color: 'text-emerald-400' },
-                { label: 'Klaster Hotspot', val: '14 Area', sub: 'AI Python DBSCAN Machine Learning', color: 'text-violet-400' },
-                { label: 'Respon Rata-rata', val: '< 24 Jam', sub: 'Verifikasi hingga Selesai', color: 'text-amber-400' },
-              ].map(stat => (
-                <div key={stat.label} className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 backdrop-blur">
-                  <div className={`text-xl md:text-2xl font-black font-mono ${stat.color}`}>{stat.val}</div>
-                  <div className="text-xs font-bold text-slate-200 mt-0.5">{stat.label}</div>
-                  <div className="text-[9px] font-mono text-slate-500 mt-1">{stat.sub}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={onEnterApp}
-                className="px-6 py-3.5 bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold rounded-xl transition shadow-xl shadow-sky-500/25 flex items-center gap-2 cursor-pointer"
-              >
-                <Map size={15} />
-                Eksplorasi Peta Publik
-                <ArrowRight size={14} />
-              </button>
-              <button
-                onClick={() => navigateToSection(1)}
-                className="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-xl border border-slate-800 transition flex items-center gap-2 cursor-pointer"
-              >
-                Uji Interaktif Sistem
-                <ChevronRight size={14} />
-              </button>
-            </div>
           </div>
-        </div>
 
-        {/* ═══ ACT 1: Anomali Duplikat (The Problem) ═══ */}
-        <div
-          ref={actRefs[1]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-20 border-b border-slate-900 bg-slate-950/40"
-        >
-          <div className="max-w-5xl mx-auto w-full">
-            <div className="max-w-2xl mb-8">
-              <div className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold mb-2">
-                02 · TANTANGAN TATA KOTA
-              </div>
-              <h2 className="text-2xl md:text-4xl font-black text-white leading-tight mb-4">
-                Satu Lubang Jalan.<br />
-                <span className="text-amber-400">Puluhan Laporan Terpisah Masuk.</span>
-              </h2>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Di kota berpenduduk jutaan, masalah infrastruktur yang sama sering dilaporkan oleh
-                banyak warga secara independen. Sistem tradisional menciptakan puluhan tiket duplikat yang
-                membebani petugas dan mengaburkan skala prioritas.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl bg-rose-950/20 border border-rose-900/40">
-                <AlertTriangle size={24} className="text-rose-400 mb-3" />
-                <h3 className="text-sm font-bold text-white mb-1.5">Kelebihan Beban Manual</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Admin harus memeriksa ratusan foto dan titik manual setiap hari hanya untuk menyaring laporan ganda.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-amber-950/20 border border-amber-900/40">
-                <Clock size={24} className="text-amber-400 mb-3" />
-                <h3 className="text-sm font-bold text-white mb-1.5">Penanganan Terhambat</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Tiga tim dinas berbeda bisa dikirim ke koordinat yang sama karena tidak ada konsolidasi spasial.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-sky-950/20 border border-sky-900/40">
-                <Database size={24} className="text-sky-400 mb-3" />
-                <h3 className="text-sm font-bold text-white mb-1.5">Solusi PostGIS Otomatis</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  UrbanPulse secara matematis mendeteksi jarak euclidean di bawah 50 meter dan menggabungkan suara warga jadi 1 tiket bernilai tinggi.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ═══ ACT 2: Simulator Deduplikasi PostGIS 50m ═══ */}
-        <div
-          ref={actRefs[2]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-20 border-b border-slate-900"
-        >
-          <div className="max-w-5xl mx-auto w-full">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-              <div>
-                <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-bold mb-2">
-                  03 · LIVE GIS PLAYGROUND
-                </div>
-                <h2 className="text-2xl md:text-4xl font-black text-white leading-tight">
-                  Uji Sendiri Logika<br />
-                  <span className="text-emerald-400">PostGIS 50m Deduplication</span>
-                </h2>
-              </div>
-              <p className="text-slate-400 text-xs md:text-sm max-w-md leading-relaxed">
-                Klik peta di bawah untuk menaruh titik laporan pertama. Klik lagi titik kedua: jika berjarak ≤ 50 meter,
-                keduanya otomatis melebur menjadi satu tiket terpadu!
-              </p>
-            </div>
-
-            {/* Interactive Deduplication Simulator */}
-            <div className="mb-6">
-              <DeduplicationSimulator />
-            </div>
-
-            {/* Technical Proof Code Box */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 font-mono text-xs text-slate-300">
-              <div className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">
-                // Query Produksi Riil: backend/src/controllers/reportController.js
-              </div>
-              <code className="text-sky-300 block overflow-x-auto leading-relaxed">
-                SELECT id FROM reports WHERE ST_DWithin(location::geography, ST_MakePoint($1, $2)::geography, 50) AND status = 'aktif';
-              </code>
-            </div>
-          </div>
-        </div>
-
-        {/* ═══ ACT 3 (THE PEAK): AI DBSCAN Clustering 3D ═══ */}
-        <div
-          ref={actRefs[3]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-20 border-b border-slate-900 bg-slate-950/60"
-        >
-          <div className="max-w-5xl mx-auto w-full">
-            <div className="text-center max-w-2xl mx-auto mb-8">
-              <div className="text-[10px] font-mono text-violet-400 uppercase tracking-widest font-bold mb-2">
-                04 · EMOTIONAL PEAK · KECERDASAN SPASIAL 3D
-              </div>
-              <h2 className="text-3xl md:text-5xl font-black text-white leading-tight mb-4">
-                Kota Bernapas.<br />
-                <span className="text-violet-400">AI DBSCAN Memetakan Polanya.</span>
-              </h2>
-              <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
-                Ketika ratusan laporan bersatu, machine learning algoritma DBSCAN (Density-Based Spatial Clustering)
-                menganalisis densitas titik untuk mengenali krisis infrastruktur skala regional secara instan.
-              </p>
-            </div>
-
-            {/* 3D Interactive Hotspot Globe */}
-            <DbscanGlobe
-              active={activeSection >= 3}
-              onIgniteComplete={() => addGauge(25)}
-            />
-          </div>
-        </div>
-
-        {/* ═══ ACT 4: Dispatch Lapangan & Rute GPS ═══ */}
-        <div
-          ref={actRefs[4]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-20 border-b border-slate-900"
-        >
-          <div className="max-w-5xl mx-auto w-full">
-            <div className="grid lg:grid-cols-2 gap-10 items-center">
-              <div>
-                <div className="text-[10px] font-mono text-violet-400 uppercase tracking-widest font-bold mb-2">
-                  05 · DISPATCH PETUGAS LAPANGAN
-                </div>
-                <h2 className="text-2xl md:text-4xl font-black text-white leading-tight mb-4">
-                  Penugasan Instan.<br />
-                  <span className="text-violet-400">Rute Optimal GPS Terhitung.</span>
-                </h2>
-                <p className="text-slate-400 text-sm leading-relaxed mb-6">
-                  Setiap tiket prioritas langsung diteruskan ke petugas dinas terdekat. Petugas menerima rute
-                  tercepat, riwayat laporan terduplikasi, dan foto pembanding before-after langsung di aplikasi lapangan.
-                </p>
-
-                <div className="space-y-3">
-                  {[
-                    { title: 'Otomasi Tiket', desc: 'Tidak ada dokumen fisik atau rapat verifikasi berhari-hari.' },
-                    { title: 'Pelacakan Status Terbuka', desc: 'Warga bisa memantau status: Ditugaskan › Dikerjakan › Selesai.' },
-                    { title: 'Foto Komparasi Publik', desc: 'Validasi akuntabilitas dengan bukti foto before & after pekerjaan.' },
-                  ].map((item, idx) => (
-                    <div key={idx} className="flex gap-3 items-start">
-                      <div className="w-5 h-5 rounded-full bg-violet-500/20 text-violet-400 flex items-center justify-center text-xs font-bold font-mono mt-0.5 flex-shrink-0">
-                        {idx + 1}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-200">{item.title}</div>
-                        <div className="text-[11px] text-slate-400 leading-relaxed">{item.desc}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Real-time Field Officer Dispatch Simulation */}
-              <div>
-                <DispatchSimulation
-                  active={activeSection >= 4}
-                  onDispatchComplete={() => addGauge(15)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ═══ ACT 5: Resolution · Terminal CLI & Public CTA ═══ */}
-        <div
-          ref={actRefs[5]}
-          className="min-h-screen flex flex-col justify-center px-6 lg:px-12 py-20 bg-slate-950/80"
-        >
-          <div className="max-w-4xl mx-auto w-full">
-            <div className="text-center max-w-xl mx-auto mb-10">
-              <div className="text-[10px] font-mono text-sky-400 uppercase tracking-widest font-bold mb-2">
-                06 · RESOLUSI TATA KOTA DIGITAL
-              </div>
-              <h2 className="text-3xl md:text-4xl font-black text-white leading-tight mb-3">
-                Sistem Siap Digunakan.<br />
-                <span className="text-sky-400">Jadilah Bagian dari Perubahan.</span>
-              </h2>
-              <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
-                Ketikkan perintah atau koordinat langsung pada terminal interaktif di bawah,
-                atau masuk ke portal publik UrbanPulse untuk mulai menjelajahi peta kota.
-              </p>
-            </div>
-
-            {/* Interactive Terminal CTA */}
-            <TerminalCTA
-              active={activeSection >= 5}
-              onEnterApp={onEnterApp}
-              onLogin={onLogin}
-            />
-
-            {/* Footer Credits */}
-            <div className="mt-12 pt-8 border-t border-slate-800/80 text-center text-xs font-mono text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                © 2026 UrbanPulse · Civic Geographic Information System
-              </div>
-              <div className="flex gap-4">
-                <a
-                  href="https://github.com/YogUNI/UrbanPulse"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-slate-300 transition"
+          <div className="grid md:grid-cols-3 gap-6">
+            {CITIZEN_STEPS.map((s, idx) => {
+              const Icon = s.icon;
+              return (
+                <div
+                  key={idx}
+                  className="relative p-7 rounded-3xl bg-slate-900/40 border border-slate-800 hover:border-sky-500/40 transition-all duration-300 group hover:-translate-y-1"
                 >
-                  GitHub Repository ★
-                </a>
-                <span>·</span>
-                <span className="text-emerald-400">120 FPS Performance Verified</span>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Icon size={24} className="text-sky-400" />
+                    </div>
+                    <span className="text-3xl font-black text-slate-700 font-mono">{s.step}</span>
+                  </div>
+
+                  <div className="text-[10px] font-mono font-bold text-sky-400 uppercase tracking-wider mb-2">
+                    {s.tag}
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">{s.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{s.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
+      </section>
 
-      </main>
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 3: SEBELUM & SESUDAH (Before / After Interactive)
+      ══════════════════════════════════════════════════════════════ */}
+      <section id="komparasi" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+        <div className="max-w-5xl mx-auto text-center mb-12">
+          <div className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest mb-2">
+            BUKTI AKUNTABILITAS PUBLIK
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
+            Bukan Sekadar Janji.<br />
+            <span className="text-emerald-400">Lihat Hasil Perbaikan Nyata.</span>
+          </h2>
+          <p className="text-slate-400 text-sm max-w-xl mx-auto">
+            Setiap pengerjaan oleh petugas lapangan wajib mengunggah foto komparasi sebelum dan sesudah. Warga dapat menggeser slider di bawah untuk memverifikasi hasilnya.
+          </p>
+        </div>
+
+        <CitizenBeforeAfter />
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 4: SIMULASI POSTGIS 50M DEDUPLIKASI
+      ══════════════════════════════════════════════════════════════ */}
+      <section id="simulasi" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-2">
+              KENAPA LAPORANMU TIDAK AKAN JADI SPAM?
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
+              Deduplikasi Cerdas 50 Meter
+            </h2>
+            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
+              Jika 10 orang melaporkan lubang yang sama di jalan mereka, sistem PostGIS UrbanPulse otomatis
+              menggabungkannya dalam radius 50m. Suara kalian tidak terpecah, tapi justru memperkuat prioritas penanganan dinas!
+            </p>
+          </div>
+
+          <DeduplicationSimulator />
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 5: FITUR & KEUNGGULAN UNTUK WARGA
+      ══════════════════════════════════════════════════════════════ */}
+      <section id="keunggulan" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="text-xs font-mono font-bold text-violet-400 uppercase tracking-widest mb-2">
+              DIRANCANG UNTUK WARGA
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
+              Pengalaman Terbaik di Tangan Anda
+            </h2>
+            <p className="text-slate-400 text-sm">
+              Teknologi kelas dunia yang dikemas sederhana agar ramah digunakan oleh siapa saja, dari lansia hingga pemuda.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                icon: Smartphone,
+                title: 'Buka di HP Mana Saja',
+                desc: 'Langsung jalan di browser Chrome, Safari, atau Firefox tanpa perlu mengunduh aplikasi tambahan yang menghabiskan memori.',
+                color: 'text-sky-400',
+              },
+              {
+                icon: BellRing,
+                title: 'Notifikasi Transparan',
+                desc: 'Dapatkan status live: Laporan Diterima › Petugas Berangkat › Sedang Dikerjakan › Selesai.',
+                color: 'text-amber-400',
+              },
+              {
+                icon: Layers,
+                title: 'Peta 2D Satelit & 3D Globe',
+                desc: 'Beralih instan antara mode satelit Google Earth detail dan bola bumi 3D dengan kemulusan 120 FPS.',
+                color: 'text-emerald-400',
+              },
+              {
+                icon: Shield,
+                title: 'Data & Privasi Aman',
+                desc: 'Privasi warga terlindungi. Anda dapat melaporkan tanpa khawatir data pribadi disalahgunakan pihak lain.',
+                color: 'text-violet-400',
+              },
+            ].map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <div key={i} className="p-6 rounded-3xl bg-slate-900/40 border border-slate-800 hover:border-slate-700 transition">
+                  <div className={`w-11 h-11 rounded-2xl bg-slate-800/80 flex items-center justify-center mb-4 ${f.color}`}>
+                    <Icon size={22} />
+                  </div>
+                  <h3 className="text-base font-bold text-white mb-2">{f.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{f.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 6: TANYA JAWAB WARGA (FAQ)
+      ══════════════════════════════════════════════════════════════ */}
+      <section id="faq" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
+              TANYA JAWAB POPULER
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">
+              Ada Pertanyaan? Kami Punya Jawabannya.
+            </h2>
+            <p className="text-slate-400 text-sm">
+              Semua hal yang perlu Anda ketahui sebelum mulai menggunakan UrbanPulse.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {CITIZEN_FAQS.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden transition"
+                >
+                  <button
+                    onClick={() => toggleFaq(idx)}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-slate-200 hover:text-white cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <HelpCircle size={16} className="text-sky-400 flex-shrink-0" />
+                      {faq.q}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={`text-slate-400 transition-transform duration-300 flex-shrink-0 ${
+                        isOpen ? 'rotate-180 text-sky-400' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-1 text-xs text-slate-400 leading-relaxed border-t border-slate-800/60">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 7: GRAND FINALE CITIZEN CALL TO ACTION
+      ══════════════════════════════════════════════════════════════ */}
+      <section className="py-28 px-4 sm:px-6 relative overflow-hidden text-center border-t border-slate-900">
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_100%,rgba(14,165,233,0.18),transparent_70%)] pointer-events-none" />
+
+        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
+          <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-sky-500 to-cyan-400 flex items-center justify-center mx-auto shadow-2xl shadow-sky-500/40">
+            <Activity size={32} className="text-white" />
+          </div>
+
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-tight">
+            Suaramu, Kotamu.
+            <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
+              Wujudkan Kota yang Nyaman Bersama.
+            </span>
+          </h2>
+
+          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Daftar akun gratis sekarang dan jadilah bagian dari perubahan nyata tata kelola kota digital yang transparan dan responsif.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
+            <button
+              onClick={onRegister}
+              className="px-8 py-4 bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-2xl transition-all shadow-2xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
+            >
+              <UserPlus size={16} />
+              Daftar Akun Warga Sekarang
+              <ArrowRight size={16} />
+            </button>
+
+            <button
+              onClick={() => onLogin('login')}
+              className="px-8 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700 transition cursor-pointer flex items-center gap-2"
+            >
+              <LogIn size={16} className="text-sky-400" />
+              Masuk ke Akun Anda
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════
+          FOOTER
+      ══════════════════════════════════════════════════════════════ */}
+      <footer className="border-t border-slate-900 py-8 px-4 sm:px-6 bg-slate-950">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 rounded-lg bg-sky-500 flex items-center justify-center">
+              <Activity size={10} className="text-white" />
+            </div>
+            <span className="font-bold text-slate-400">UrbanPulse</span>
+            <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/YogUNI/UrbanPulse"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-300 transition"
+            >
+              GitHub Repository ★
+            </a>
+            <span>·</span>
+            <span>React 19 + PostGIS + Three.js 120 FPS</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

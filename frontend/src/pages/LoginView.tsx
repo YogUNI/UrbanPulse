@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { LogIn, UserPlus, Eye, EyeOff, MapPin, TrendingUp, Shield } from 'lucide-react';
+import { LogIn, UserPlus, Eye, EyeOff, MapPin, TrendingUp, Shield, ArrowLeft } from 'lucide-react';
 import { AppLogo } from '../components/AppLogo';
 import api from '../services/api';
 
@@ -232,8 +232,13 @@ const Input: React.FC<InputProps> = ({ label, type, value, onChange, placeholder
 );
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export const LoginView: React.FC = () => {
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+interface LoginViewProps {
+  initialTab?: 'login' | 'register';
+  onBack?: () => void;
+}
+
+export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBack }) => {
+  const [tab, setTab] = useState<'login' | 'register'>(initialTab);
 
   // Login state
   const [email, setEmail] = useState('');
@@ -445,6 +450,15 @@ export const LoginView: React.FC = () => {
         </div>
 
         <div className="relative z-10 w-full max-w-[420px]">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer px-3 py-1.5 rounded-full bg-slate-900/60 border border-slate-800 backdrop-blur w-fit"
+            >
+              <ArrowLeft size={14} className="text-sky-400" />
+              Kembali ke Beranda
+            </button>
+          )}
 
           {/* Mobile logo */}
           <div className="lg:hidden text-center mb-8">

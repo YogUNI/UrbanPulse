@@ -20,6 +20,7 @@ export function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   // Landing / login routing for unauthenticated visitors
   const [showLogin, setShowLogin] = useState(false);
+  const [loginTab, setLoginTab] = useState<'login' | 'register'>('login');
   const [showPublicMap, setShowPublicMap] = useState(false);
 
   const fetchData = async () => {
@@ -46,8 +47,15 @@ export function App() {
 
 
   if (!user && !loading) {
-    // Show login if user clicked "Masuk Portal"
-    if (showLogin) return <LoginView />;
+    // Show login if user clicked "Masuk Portal" or "Daftar Akun Warga"
+    if (showLogin) {
+      return (
+        <LoginView
+          initialTab={loginTab}
+          onBack={() => setShowLogin(false)}
+        />
+      );
+    }
     // Show public citizen map if user clicked "Eksplorasi Peta"
     if (showPublicMap) {
       return (
@@ -57,10 +65,10 @@ export function App() {
               onClick={() => setShowPublicMap(false)}
               className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition cursor-pointer"
             >
-              <ArrowLeft size={14} /> Kembali ke Landing
+              <ArrowLeft size={14} /> Kembali ke Beranda
             </button>
             <span className="text-[10px] font-mono text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full">
-              Mode Publik — Peta Tanpa Login
+              Mode Publik — Peta Partisipasi Warga
             </span>
           </header>
           <main className="flex-1 overflow-hidden">
@@ -69,11 +77,18 @@ export function App() {
         </div>
       );
     }
-    // Default: show landing page
+    // Default: show citizen-first landing page
     return (
       <LandingPage
         onEnterApp={() => setShowPublicMap(true)}
-        onLogin={() => setShowLogin(true)}
+        onLogin={(tab?: 'login' | 'register') => {
+          setLoginTab(tab || 'login');
+          setShowLogin(true);
+        }}
+        onRegister={() => {
+          setLoginTab('register');
+          setShowLogin(true);
+        }}
       />
     );
   }
