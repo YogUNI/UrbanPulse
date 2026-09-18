@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Globe as GlobeIcon, Layers } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Layers } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -516,18 +516,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         })}
       </MapContainer>
 
-      {/* Floating Controls: 3D Switch, GPS Locate & DBSCAN Hotspot Toggle */}
+      {/* Floating Controls: GPS Locate, Satellite Layer Switcher & DBSCAN Hotspot Toggle */}
       <div className="absolute top-4 right-4 z-[400] flex flex-col sm:flex-row gap-2">
-        {onSwitchTo3D && (
-          <button
-            onClick={() => onSwitchTo3D(currentCenterRef.current)}
-            className="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl shadow-lg font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
-            title="Beralih ke Tampilan 3D Globe Immersive"
-          >
-            <GlobeIcon size={16} />
-            <span>3D Globe</span>
-          </button>
-        )}
         {/* Google Earth Satellite / Streets Layer Switcher */}
         <button
           onClick={() => setTileMode((m) => (m === 'satellite' ? 'streets' : 'satellite'))}
