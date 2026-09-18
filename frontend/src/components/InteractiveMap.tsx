@@ -298,6 +298,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         center={defaultCenter}
         zoom={initialCenter?.zoom ? Math.max(13, initialCenter.zoom - 3) : 13}
         scrollWheelZoom={true}
+        wheelDebounceTime={40}
+        wheelPxPerZoomLevel={90}
+        zoomAnimation={true}
+        zoomAnimationThreshold={8}
+        fadeAnimation={true}
+        markerZoomAnimation={true}
+        inertia={true}
+        inertiaDeceleration={3000}
+        inertiaMaxSpeed={2000}
+        easeLinearity={0.2}
         className={`w-full h-full ${pickerMode ? 'picker-active' : ''}`}
       >
         {tileMode === 'satellite' ? (
@@ -306,17 +316,27 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               attribution='Tiles &copy; Esri &mdash; DigitalGlobe, GeoEye, Earthstar Geographics'
               url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
               maxZoom={19}
+              keepBuffer={8}
+              updateWhenIdle={false}
+              updateWhenZooming={false}
             />
             <TileLayer
               attribution='&copy; Esri'
               url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
               maxZoom={19}
+              keepBuffer={8}
+              updateWhenIdle={false}
+              updateWhenZooming={false}
             />
           </>
         ) : (
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
+            keepBuffer={8}
+            updateWhenIdle={false}
+            updateWhenZooming={false}
           />
         )}
 
