@@ -3,7 +3,7 @@ import { Category } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { reverseGeocode } from '../services/geocoding';
-import { MapPin, X, AlertCircle, Camera, Loader2, Sparkles } from 'lucide-react';
+import { MapPin, X, AlertCircle, Camera, Loader2, Sparkles, ChevronDown, FileText, AlignLeft, Check } from 'lucide-react';
 import api from '../services/api';
 
 interface CreateReportModalProps {
@@ -196,99 +196,110 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
           {/* Kategori */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Kategori Permasalahan <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+              <span>Kategori Permasalahan <span className="text-rose-500">*</span></span>
+              {categoryId && (
+                <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
+                  Terpilih
+                </span>
+              )}
             </label>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full text-sm px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
-              required
-            >
-              <option value="">-- Pilih Jenis Masalah --</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} (Prioritas: {c.priority_weight})
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full appearance-none text-sm px-4 py-3 pr-10 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-800 font-medium transition shadow-xs cursor-pointer"
+                required
+              >
+                <option value="" disabled className="text-slate-400">-- Pilih Jenis Masalah --</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id} className="text-slate-800 py-1 font-medium">
+                    {c.name} {c.priority_weight ? `(Prioritas: ${c.priority_weight})` : ''}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
           </div>
 
           {/* Judul Laporan */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Judul Laporan Singkat <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <FileText size={13} className="text-blue-500" />
+              <span>Judul Laporan Singkat <span className="text-rose-500">*</span></span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Lubang Menganga Sedalam 20cm"
-              className="w-full text-sm px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Contoh: Lubang Jalan Sedalam 15cm Membahayakan Pengendara"
+              className="w-full text-sm px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-slate-800 placeholder:text-slate-400 font-medium transition shadow-xs"
               required
             />
           </div>
 
           {/* Deskripsi */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Deskripsi Masalah & Dampak <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <AlignLeft size={13} className="text-blue-500" />
+              <span>Deskripsi & Dampak Lapangan <span className="text-rose-500">*</span></span>
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan kondisi detail, bahaya bagi pengendara/warga, atau waktu kejadian..."
-              className="w-full text-sm p-3.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              placeholder="Jelaskan kondisi detail, bahaya bagi pengendara/warga, atau perkiraan waktu kejadian..."
+              className="w-full text-sm p-4 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-slate-800 placeholder:text-slate-400 font-medium transition shadow-xs resize-none"
               required
             />
           </div>
 
           {/* URL Foto Bukti */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Foto Bukti Kondisi Lapangan (URL)
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <Camera size={13} className="text-blue-500" />
+              <span>Foto Bukti Lapangan (URL Opsional)</span>
             </label>
             <div className="relative">
               <input
                 type="url"
                 value={photoUrl}
                 onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
-                className="w-full text-sm px-3.5 py-2.5 pl-10 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="https://images.unsplash.com/... atau link foto online"
+                className="w-full text-sm px-4 py-3 pl-10 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-slate-800 placeholder:text-slate-400 font-medium transition shadow-xs"
               />
               <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
             {photoUrl && (
-              <div className="mt-2 rounded-2xl overflow-hidden border border-slate-200 max-h-36">
+              <div className="mt-2.5 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs max-h-40 bg-slate-50 relative group">
                 <img
                   src={photoUrl}
                   alt="Preview foto laporan"
-                  className="w-full h-36 object-cover"
+                  className="w-full h-40 object-cover group-hover:scale-105 transition duration-300"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
                   }}
                 />
               </div>
             )}
-            <p className="text-[11px] text-slate-400 mt-1">
-              * Foto membantu petugas dan admin mempercepat validasi di lapangan
+            <p className="text-[11px] text-slate-400 mt-1.5">
+              * Lampirkan foto kondisi nyata untuk membantu petugas dan admin memprioritaskan penanganan.
             </p>
           </div>
 
           {/* Tombol Aksi */}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+              className="px-5 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl cursor-pointer transition"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={loading || !user}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-sm font-bold shadow-md cursor-pointer transition flex items-center gap-2"
+              className="px-6 py-2.5 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-black shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
             >
               {loading && <Loader2 size={16} className="animate-spin" />}
               {loading ? 'Mengirim Laporan...' : 'Kirim Laporan Warga'}
