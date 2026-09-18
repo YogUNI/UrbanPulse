@@ -6,10 +6,12 @@ import { CitizenView } from './pages/CitizenView';
 import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
 import { AboutModal } from './components/AboutModal';
+import { ProfileModal } from './components/ProfileModal';
 import { AppLogo } from './components/AppLogo';
 import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
-import { LogOut, RefreshCw, Info, ArrowLeft } from 'lucide-react';
+import { LogOut, RefreshCw, Info, ArrowLeft, User } from 'lucide-react';
+
 import api from './services/api';
 
 export function App() {
@@ -18,7 +20,9 @@ export function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   // Landing / login routing for unauthenticated visitors
+
   const [showLogin, setShowLogin] = useState(false);
   const [loginTab, setLoginTab] = useState<'login' | 'register'>('login');
   const [showPublicMap, setShowPublicMap] = useState(false);
@@ -153,10 +157,22 @@ export function App() {
           <NotificationBell />
 
           <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
-            <div className="text-right hidden md:block">
-              <div className="text-xs font-bold text-slate-200">{user?.name}</div>
-              <div className="text-[10px] text-slate-400">{user?.email}</div>
-            </div>
+            <button
+              onClick={() => setIsProfileOpen(true)}
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition cursor-pointer text-left group"
+              title="Klik untuk melihat / mengubah Profil Saya"
+            >
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/20 to-cyan-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 font-black text-xs group-hover:border-sky-400 transition">
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
+              <div className="hidden md:block">
+                <div className="text-xs font-bold text-slate-200 group-hover:text-white transition flex items-center gap-1">
+                  {user?.name}
+                  <User size={12} className="text-slate-500 group-hover:text-sky-400 transition" />
+                </div>
+                <div className="text-[10px] text-slate-400">{user?.email}</div>
+              </div>
+            </button>
             <button
               onClick={logout}
               className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl transition cursor-pointer border border-transparent hover:border-rose-900/50"
@@ -182,6 +198,8 @@ export function App() {
       </main>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+      <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
+
     </div>
   );
 }
