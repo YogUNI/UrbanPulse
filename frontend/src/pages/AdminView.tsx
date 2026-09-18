@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Report, Category } from '../types';
 import {
   Shield, BarChart3, Users, Tag, CheckCircle, Zap, XCircle,
-  Plus, Pencil, UserCog,
+  Plus, Pencil, UserCog, Ban, UserCheck, User, Lock, KeyRound, Save,
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { RejectModal } from '../components/RejectModal';
 import { AdminAnalytics } from '../components/AdminAnalytics';
 
-type AdminTab = 'verify' | 'analytics' | 'users' | 'categories';
+type AdminTab = 'verify' | 'analytics' | 'users' | 'categories' | 'profile';
+
 
 interface AdminViewProps {
   reports: Report[];
@@ -34,6 +36,26 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   const [overrideModal, setOverrideModal] = useState<{ open: boolean; reportId: string; title: string }>({
     open: false, reportId: '', title: '',
   });
+  const [banModal, setBanModal] = useState<{ open: boolean; user: any | null }>({
+    open: false, user: null,
+  });
+
+  // Admin Profile form state
+  const { user: currentUser, updateUser } = useAuth();
+  const [profileName, setProfileName] = useState(currentUser?.name || '');
+  const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  // Sync profile form when user changes
+  useEffect(() => {
+    if (currentUser) {
+      setProfileName(currentUser.name || '');
+      setProfileEmail(currentUser.email || '');
+    }
+  }, [currentUser]);
 
   // Category management
   const [catName, setCatName] = useState('');
@@ -125,6 +147,69 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
     }
   };
 
+  const handleToggleBanUser = async (userToBan: any) => {
+    const nextStatus = !userToBan.is_banned;
+    try {
+      const res = await api.patch(`/users/${userToBan.id}/ban`, { is_banned: nextStatus });
+      if (res.data.success) {
+        showToast(
+          nextStatus
+            ? `Akun ${userToBan.name} berhasil dinonaktifkan (Banned).`
+            : `Akun ${userToBan.name} berhasil diaktifkan kembali.`,
+          nextStatus ? 'warning' : 'success'
+        );
+        setBanModal({ open: false, user: null });
+        fetchAllUsers();
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal mengubah status ban pengguna', 'error');
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !profileEmail.trim()) {
+      showToast('Nama dan Email wajib diisi', 'error');
+      return;
+    }
+
+    if (newPassword && newPassword !== confirmPassword) {
+      showToast('Konfirmasi password baru tidak cocok', 'error');
+      return;
+    }
+
+    if (newPassword && !currentPassword) {
+      showToast('Password saat ini wajib diisi untuk mengubah password', 'error');
+      return;
+    }
+
+    setProfileLoading(true);
+    try {
+      const res = await api.patch('/users/profile/update', {
+        name: profileName,
+        email: profileEmail,
+        current_password: currentPassword || undefined,
+        new_password: newPassword || undefined,
+      });
+
+      if (res.data.success) {
+        showToast('Profil Admin berhasil diperbarui!', 'success');
+        updateUser({
+          name: res.data.data.name,
+          email: res.data.data.email,
+        });
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal memperbarui profil', 'error');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+
   const handleSaveCategory = async () => {
     if (!catName.trim()) return;
     setCatLoading(true);
@@ -156,11 +241,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   );
 
   const tabs: { id: AdminTab; label: string; Icon: React.ElementType; count?: number }[] = [
-    { id: 'verify',     label: 'Verifikasi',  Icon: Shield,    count: pendingDecision.length },
-    { id: 'analytics',  label: 'Analitik',    Icon: BarChart3  },
-    { id: 'users',      label: 'Pengguna',    Icon: Users      },
-    { id: 'categories', label: 'Kategori',    Icon: Tag,       count: categories.length },
+    { id: 'verify',     label: 'Verifikasi',    Icon: Shield,    count: pendingDecision.length },
+    { id: 'analytics',  label: 'Analitik',      Icon: BarChart3  },
+    { id: 'users',      label: 'Kelola User',   Icon: Users,     count: allUsers.length || undefined },
+    { id: 'categories', label: 'Kategori',      Icon: Tag,       count: categories.length },
+    { id: 'profile',    label: 'Profil Admin',  Icon: User       },
   ];
+
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -340,12 +427,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
 
         {/* ════════ PENGGUNA TAB ════════ */}
         {activeTab === 'users' && (
-          <div className="max-w-4xl mx-auto">
-            <div className="mb-5">
-              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <UserCog size={20} className="text-amber-600" /> Manajemen Pengguna
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">Ubah role pengguna yang terdaftar di sistem</p>
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <UserCog size={20} className="text-amber-600" /> Manajemen & Moderasi Pengguna
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Kelola role akun, pantau status keaktifan, dan lakukan penonaktifan (Ban) jika terjadi pelanggaran laporan fiktif/spam.
+                </p>
+              </div>
+              <span className="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full border border-slate-200">
+                Total: {allUsers.length} Pengguna
+              </span>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               {usersLoading ? (
@@ -355,16 +449,23 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 uppercase text-[10px] font-bold text-slate-500 border-b border-slate-200">
                       <tr>
-                        <th className="p-4">Nama</th>
+                        <th className="p-4">Pengguna</th>
                         <th className="p-4">Email</th>
                         <th className="p-4">Role Saat Ini</th>
+                        <th className="p-4">Status Akun</th>
                         <th className="p-4">Ubah Role</th>
+                        <th className="p-4 text-center">Moderasi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {allUsers.map((u: any) => (
-                        <tr key={u.id} className="hover:bg-slate-50/60 transition">
-                          <td className="p-4 font-semibold text-slate-800">{u.name}</td>
+                        <tr key={u.id} className={`hover:bg-slate-50/60 transition ${u.is_banned ? 'bg-rose-50/40' : ''}`}>
+                          <td className="p-4">
+                            <div className="font-semibold text-slate-800">{u.name}</div>
+                            {u.id === currentUser?.id && (
+                              <span className="text-[10px] text-amber-600 font-bold">(Akun Anda)</span>
+                            )}
+                          </td>
                           <td className="p-4 text-slate-500 font-mono text-[11px]">{u.email}</td>
                           <td className="p-4">
                             <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[9px] ${
@@ -378,15 +479,52 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                             </span>
                           </td>
                           <td className="p-4">
+                            {u.is_banned ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-rose-100 text-rose-700 border border-rose-200">
+                                <Ban size={11} /> Dibanned
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                <CheckCircle size={11} /> Aktif
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-4">
                             <select
                               defaultValue={u.role}
+                              disabled={u.id === currentUser?.id}
                               onChange={(e) => handleChangeRole(u.id, e.target.value)}
-                              className="text-xs p-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                              className="text-xs p-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <option value="citizen">Citizen</option>
                               <option value="officer">Officer</option>
                               <option value="admin">Admin</option>
                             </select>
+                          </td>
+                          <td className="p-4 text-center">
+                            {u.id !== currentUser?.id ? (
+                              <button
+                                onClick={() => setBanModal({ open: true, user: u })}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 mx-auto ${
+                                  u.is_banned
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                                }`}
+                                title={u.is_banned ? 'Pulihkan Akun User' : 'Ban Akun User'}
+                              >
+                                {u.is_banned ? (
+                                  <>
+                                    <UserCheck size={13} /> Pulihkan
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ban size={13} /> Ban User
+                                  </>
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 italic">-</span>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -397,6 +535,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
             </div>
           </div>
         )}
+
 
         {/* ════════ KATEGORI TAB ════════ */}
         {activeTab === 'categories' && (
@@ -495,6 +634,133 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
             </div>
           </div>
         )}
+
+        {/* ════════ PROFIL ADMIN TAB ════════ */}
+        {activeTab === 'profile' && (
+
+          <div className="max-w-2xl mx-auto space-y-6">
+            <div>
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <User size={20} className="text-amber-600" /> Profil & Pengaturan Akun Admin
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Perbarui identitas diri, email kedinasan, dan kata sandi akses administrator
+              </p>
+            </div>
+
+            <form onSubmit={handleUpdateProfile} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+              {/* Header Avatar Ringkas */}
+              <div className="flex items-center gap-4 pb-5 border-b border-slate-100">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-black text-xl shadow-md shadow-amber-500/20">
+                  {currentUser?.name?.charAt(0)?.toUpperCase() || 'A'}
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 text-base">{currentUser?.name}</h4>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-slate-500">{currentUser?.email}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                      Super Administrator
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Data Diri */}
+              <div className="space-y-4">
+                <h5 className="text-xs font-bold uppercase text-slate-400 tracking-wider">Informasi Dasar</h5>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Nama Lengkap Admin
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    placeholder="Nama Lengkap Administrator"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Alamat Email Kedinasan
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={profileEmail}
+                    onChange={(e) => setProfileEmail(e.target.value)}
+                    placeholder="admin@urbanpulse.id"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Ganti Password */}
+              <div className="space-y-4 pt-4 border-t border-slate-100">
+                <div>
+                  <h5 className="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                    <Lock size={14} className="text-slate-400" /> Ubah Kata Sandi (Opsional)
+                  </h5>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Kosongkan jika Anda tidak ingin mengganti kata sandi.</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Kata Sandi Saat Ini
+                  </label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Masukkan password saat ini"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Kata Sandi Baru
+                    </label>
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Password baru"
+                      className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Ulangi Kata Sandi Baru
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Konfirmasi password baru"
+                      className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={profileLoading}
+                  className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-300 text-white text-sm font-bold rounded-xl cursor-pointer transition flex items-center gap-2 shadow-md shadow-amber-600/20"
+                >
+                  <Save size={16} />
+                  {profileLoading ? 'Menyimpan...' : 'Perbarui Data Admin'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
 
       {/* ── Modals ── */}
@@ -513,6 +779,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
         onConfirm={handleOverrideConfirm}
         onCancel={() => setOverrideModal({ open: false, reportId: '', title: '' })}
       />
+      <ConfirmModal
+        isOpen={banModal.open}
+        title={banModal.user?.is_banned ? 'Pulihkan Akun Pengguna?' : 'Nonaktifkan (Ban) Akun Pengguna?'}
+        message={
+          banModal.user?.is_banned
+            ? `Apakah Anda yakin ingin memulihkan akun "${banModal.user?.name}" (${banModal.user?.email})? Pengguna ini akan dapat login dan membuat laporan kembali.`
+            : `Apakah Anda yakin ingin menonaktifkan (Ban) akun "${banModal.user?.name}" (${banModal.user?.email})? Pengguna ini tidak akan bisa login ke sistem UrbanPulse dan akan menerima notifikasi status sanksi.`
+        }
+        confirmLabel={banModal.user?.is_banned ? 'Ya, Pulihkan Akun' : 'Ya, Nonaktifkan (Ban)'}
+        confirmVariant={banModal.user?.is_banned ? 'primary' : 'danger'}
+        onConfirm={() => banModal.user && handleToggleBanUser(banModal.user)}
+        onCancel={() => setBanModal({ open: false, user: null })}
+      />
     </div>
   );
 };
+

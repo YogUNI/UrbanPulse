@@ -1,4 +1,4 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { pool } from '../db/index.js';
@@ -64,6 +64,15 @@ export class AuthController {
       const isMatch = await bcrypt.compare(password, user.password_hash);
       if (!isMatch) {
         res.status(401).json({ success: false, data: null, error: 'Kredensial tidak valid' });
+        return;
+      }
+
+      if (user.is_banned) {
+        res.status(403).json({
+          success: false,
+          data: null,
+          error: 'Akun Anda telah dinonaktifkan (banned) oleh Administrator. Silakan hubungi pengelola sistem.',
+        });
         return;
       }
 

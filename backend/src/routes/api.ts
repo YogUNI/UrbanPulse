@@ -18,10 +18,13 @@ router.post('/auth/login', AuthController.login);
 router.get('/auth/me', authenticateJwt, AuthController.getMe);
 
 // ============================================================================
-// 8.2 USERS MANAGEMENT ROUTES (Admin)
+// 8.2 USERS & PROFILE MANAGEMENT ROUTES
 // ============================================================================
 router.get('/users', authenticateJwt, authorizeRoles('admin'), UserController.getUsers);
 router.patch('/users/:id/role', authenticateJwt, authorizeRoles('admin'), UserController.updateUserRole);
+router.patch('/users/:id/ban', authenticateJwt, authorizeRoles('admin'), UserController.toggleBanUser);
+router.patch('/users/profile/update', authenticateJwt, UserController.updateProfile);
+
 
 // ============================================================================
 // 8.3 CATEGORY ROUTES

@@ -7,8 +7,10 @@ interface AuthContextType {
   token: string | null;
   loginAs: (role: UserRole) => Promise<void>;
   logout: () => void;
+  updateUser: (updatedUser: Partial<User>) => void;
   loading: boolean;
 }
+
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -74,11 +76,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const updateUser = (updatedUser: Partial<User>) => {
+    setUser((prev) => (prev ? { ...prev, ...updatedUser } : null));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, loginAs, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, loginAs, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   );
+
 };
 
 export const useAuth = () => {
