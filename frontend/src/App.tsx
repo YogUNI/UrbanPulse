@@ -162,9 +162,17 @@ export function App() {
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition cursor-pointer text-left group"
               title="Klik untuk melihat / mengubah Profil Saya"
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/20 to-cyan-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 font-black text-xs group-hover:border-sky-400 transition">
-                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-              </div>
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user.name}
+                  className="w-8 h-8 rounded-xl object-cover border border-sky-400/40 group-hover:border-sky-400 transition shadow-sm"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/20 to-cyan-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 font-black text-xs group-hover:border-sky-400 transition">
+                  {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                </div>
+              )}
               <div className="hidden md:block">
                 <div className="text-xs font-bold text-slate-200 group-hover:text-white transition flex items-center gap-1">
                   {user?.name}
@@ -173,6 +181,7 @@ export function App() {
                 <div className="text-[10px] text-slate-400">{user?.email}</div>
               </div>
             </button>
+
             <button
               onClick={logout}
               className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl transition cursor-pointer border border-transparent hover:border-rose-900/50"

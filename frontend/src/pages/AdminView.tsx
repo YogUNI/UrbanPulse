@@ -651,9 +651,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
             <form onSubmit={handleUpdateProfile} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
               {/* Header Avatar Ringkas */}
               <div className="flex items-center gap-4 pb-5 border-b border-slate-100">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-black text-xl shadow-md shadow-amber-500/20">
-                  {currentUser?.name?.charAt(0)?.toUpperCase() || 'A'}
-                </div>
+                {currentUser?.avatar_url ? (
+                  <img
+                    src={currentUser.avatar_url}
+                    alt={currentUser.name}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-500 shadow-md shadow-amber-500/20"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-black text-xl shadow-md shadow-amber-500/20">
+                    {currentUser?.name?.charAt(0)?.toUpperCase() || 'A'}
+                  </div>
+                )}
                 <div>
                   <h4 className="font-bold text-slate-800 text-base">{currentUser?.name}</h4>
                   <div className="flex items-center gap-2 mt-0.5">
@@ -664,6 +672,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                   </div>
                 </div>
               </div>
+
 
               {/* Data Diri */}
               <div className="space-y-4">

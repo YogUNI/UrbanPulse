@@ -96,6 +96,7 @@ export class AuthController {
             name: user.name,
             email: user.email,
             role: user.role,
+            avatar_url: user.avatar_url || null,
           },
         },
         error: null,
@@ -113,7 +114,7 @@ export class AuthController {
       }
 
       const userRes = await pool.query(
-        'SELECT id, name, email, role, created_at FROM users WHERE id = $1',
+        'SELECT id, name, email, role, avatar_url, created_at FROM users WHERE id = $1',
         [req.user.id]
       );
 
@@ -127,6 +128,7 @@ export class AuthController {
         data: userRes.rows[0],
         error: null,
       });
+
     } catch (error: any) {
       res.status(500).json({ success: false, data: null, error: error.message });
     }

@@ -6,8 +6,9 @@ export class UserController {
   static async getUsers(req: Request, res: Response): Promise<void> {
     try {
       const { role } = req.query;
-      let queryText = 'SELECT id, name, email, role, is_banned, created_at FROM users';
+      let queryText = 'SELECT id, name, email, role, avatar_url, is_banned, created_at FROM users';
       const params: any[] = [];
+
 
       if (role) {
         queryText += ' WHERE role = $1';
@@ -109,9 +110,9 @@ export class UserController {
       }
 
       const userId = req.user.id;
-      const { name, email, current_password, new_password } = req.body;
+      const { name, email, avatar_url, current_password, new_password } = req.body;
 
-      if (!name && !email && !new_password) {
+      if (!name && !email && avatar_url === undefined && !new_password) {
         res.status(400).json({ success: false, data: null, error: 'Tidak ada data yang diubah' });
         return;
       }
@@ -141,6 +142,7 @@ export class UserController {
 
       const updatedName = name?.trim() || currentUser.name;
       const updatedEmail = email?.trim().toLowerCase() || currentUser.email;
+      const updatedAvatarUrl = avatar_url !== undefined ? avatar_url : currentUser.avatar_url;
 
       // Cek jika email baru sudah dipakai akun lain
       if (updatedEmail !== currentUser.email) {
@@ -153,10 +155,10 @@ export class UserController {
 
       const result = await pool.query(
         `UPDATE users 
-         SET name = $1, email = $2, password_hash = $3 
-         WHERE id = $4 
-         RETURNING id, name, email, role, is_banned, created_at`,
-        [updatedName, updatedEmail, passwordHash, userId]
+         SET name = $1, email = $2, password_hash = $3, avatar_url = $4
+         WHERE id = $5 
+         RETURNING id, name, email, role, avatar_url, is_banned, created_at`,
+        [updatedName, updatedEmail, passwordHash, updatedAvatarUrl, userId]
       );
 
       res.json({
@@ -165,6 +167,7 @@ export class UserController {
         message: 'Profil berhasil diperbarui!',
         error: null,
       });
+
     } catch (error: any) {
       res.status(500).json({ success: false, data: null, error: error.message });
     }

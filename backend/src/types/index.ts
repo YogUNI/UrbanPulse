@@ -1,4 +1,4 @@
-﻿export type UserRole = 'citizen' | 'admin' | 'officer';
+export type UserRole = 'citizen' | 'admin' | 'officer';
 
 export type ReportStatus =
   | 'pending'
@@ -16,8 +16,10 @@ export interface User {
   email: string;
   password_hash: string;
   role: UserRole;
+  avatar_url?: string | null;
   created_at: string;
 }
+
 
 export interface Category {
   id: string;
