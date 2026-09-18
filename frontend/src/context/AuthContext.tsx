@@ -6,10 +6,12 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loginAs: (role: UserRole) => Promise<void>;
+  setAuthData: (token: string, user: User) => void;
   logout: () => void;
   updateUser: (updatedUser: Partial<User>) => void;
   loading: boolean;
 }
+
 
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -70,6 +72,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   };
 
+  const setAuthData = (newToken: string, newUser: User) => {
+    localStorage.setItem('urbanpulse_token', newToken);
+    setToken(newToken);
+    setUser(newUser);
+  };
+
   const logout = () => {
     localStorage.removeItem('urbanpulse_token');
     setToken(null);
@@ -81,10 +89,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loginAs, logout, updateUser, loading }}>
+    <AuthContext.Provider value={{ user, token, loginAs, setAuthData, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   );
+
 
 };
 

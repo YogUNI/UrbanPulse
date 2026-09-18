@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { LogIn, UserPlus, Eye, EyeOff, MapPin, TrendingUp, Shield, ArrowLeft, Sparkles, Lock } from 'lucide-react';
 import { AppLogo } from '../components/AppLogo';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+
 
 // ─── 3D Globe (Canvas) ────────────────────────────────────────────────────────
 const GlobeCanvas: React.FC = () => {
@@ -240,6 +242,7 @@ interface LoginViewProps {
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBack }) => {
+  const { setAuthData } = useAuth();
   const [tab, setTab] = useState<'login' | 'register'>(initialTab);
 
   // Login state
@@ -269,10 +272,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBa
     setLoginError(null);
     setLoginLoading(true);
     try {
-      const res = await api.post('/auth/login', { email, password });
+      const res = await api.post('/auth/login', { email: email.trim(), password });
       if (res.data.success) {
-        localStorage.setItem('urbanpulse_token', res.data.data.accessToken);
-        window.location.reload();
+        const { accessToken, user } = res.data.data;
+        setAuthData(accessToken, user);
       }
     } catch (err: any) {
       setLoginError(err.response?.data?.error || 'Email atau password salah.');
@@ -295,12 +298,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBa
     setRegLoading(true);
     try {
       await api.post('/auth/register', {
-        name: regName, email: regEmail, password: regPassword, role: 'citizen',
+        name: regName.trim(), email: regEmail.trim(), password: regPassword, role: 'citizen',
       });
-      const res = await api.post('/auth/login', { email: regEmail, password: regPassword });
+      const res = await api.post('/auth/login', { email: regEmail.trim(), password: regPassword });
       if (res.data.success) {
-        localStorage.setItem('urbanpulse_token', res.data.data.accessToken);
-        window.location.reload();
+        const { accessToken, user } = res.data.data;
+        setAuthData(accessToken, user);
       }
     } catch (err: any) {
       setRegError(err.response?.data?.error || 'Gagal mendaftar. Email mungkin sudah digunakan.');
@@ -308,6 +311,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ initialTab = 'login', onBa
       setRegLoading(false);
     }
   };
+
 
   const EyeToggle: React.FC<{ show: boolean; toggle: () => void }> = ({ show, toggle }) => (
     <button type="button" onClick={toggle} className="text-slate-400 hover:text-sky-300 cursor-pointer transition p-1 rounded-lg hover:bg-slate-800/60">
