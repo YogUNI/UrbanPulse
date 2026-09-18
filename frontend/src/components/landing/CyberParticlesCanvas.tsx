@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export function CyberParticlesCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -34,8 +34,10 @@ export function CyberParticlesCanvas() {
 
     let rafId: number;
     let t = 0;
+    let isRunning = true;
 
     const render = () => {
+      if (!isRunning) return;
       ctx.clearRect(0, 0, width, height);
       t += 0.015;
 
@@ -60,10 +62,25 @@ export function CyberParticlesCanvas() {
       rafId = requestAnimationFrame(render);
     };
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        isRunning = false;
+        cancelAnimationFrame(rafId);
+      } else {
+        if (!isRunning) {
+          isRunning = true;
+          rafId = requestAnimationFrame(render);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     render();
 
     return () => {
+      isRunning = false;
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', onResize);
     };
   }, []);

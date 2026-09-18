@@ -107,11 +107,11 @@ export function CinematicHeroGlobe() {
       .width(el.clientWidth)
       .height(el.clientHeight);
 
-    // 120 FPS WebGL Performance Settings
+    // 120 FPS WebGL Performance Settings (Balanced pixel ratio eliminates GPU thermal & frame drops)
     const renderer = globe.renderer();
     if (renderer) {
       renderer.powerPreference = 'high-performance';
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     }
 
     // Add vibrant directional & ambient lighting in Three.js so the Earth is brightly illuminated!

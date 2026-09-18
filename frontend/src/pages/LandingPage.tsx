@@ -6,6 +6,9 @@ import { CitizenBeforeAfter } from '../components/landing/CitizenBeforeAfter';
 import { InteractiveReportDemo } from '../components/landing/InteractiveReportDemo';
 import { CitizenTestimonials } from '../components/landing/CitizenTestimonials';
 import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
+import { LiveTicketTracker } from '../components/landing/LiveTicketTracker';
+import { LiveImpactStats } from '../components/landing/LiveImpactStats';
+import { DevTeamSection } from '../components/landing/DevTeamSection';
 import {
   MapPin, Camera, CheckCircle2, Shield,
   ArrowRight, LogIn, UserPlus, Sparkles,
@@ -20,11 +23,13 @@ interface LandingPageProps {
 
 const NAV_LINKS = [
   { id: 'alur', label: 'Cara Lapor' },
+  { id: 'lacak-tiket', label: 'Lacak Tiket' },
   { id: 'simulator-lapor', label: 'Simulasi Lapor' },
   { id: 'komparasi', label: 'Hasil Nyata' },
   { id: 'simulasi-dedup', label: 'Teknologi 50m' },
   { id: 'testimoni', label: 'Suara Warga' },
-  { id: 'faq', label: 'Tanya Jawab' },
+  { id: 'tim', label: 'Pengembang' },
+  { id: 'faq', label: 'FAQ' },
 ];
 
 const CITIZEN_STEPS = [
@@ -291,9 +296,19 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
         id="hero"
         className="relative min-h-screen flex flex-col justify-center items-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden"
       >
-        {/* Layer 1: Cosmic Nebula Glow Accents */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-sky-500/15 rounded-full blur-[160px] pointer-events-none" />
-        <div className="absolute top-10 right-10 w-[400px] h-[400px] bg-cyan-400/10 rounded-full blur-[120px] pointer-events-none" />
+        {/* Layer 1: Cosmic Nebula Glow Accents (Hardware-accelerated CSS radial-gradients without GPU filter-blur) */}
+        <div
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, rgba(14, 165, 233, 0.15) 0%, rgba(14, 165, 233, 0) 70%)',
+          }}
+        />
+        <div
+          className="absolute top-10 right-10 w-[450px] h-[450px] pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, rgba(6, 182, 212, 0) 70%)',
+          }}
+        />
 
         {/* Layer 2: 3D Interactive Three.js Earth Globe (100% Brightness & Vibrant Blue Marble) */}
         <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-auto">
@@ -377,6 +392,13 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </section>
 
       {/* ══════════════════════════════════════════════════════════════
+          LIVE IMPACT COUNTERS BANNER
+      ══════════════════════════════════════════════════════════════ */}
+      <div className="border-y border-slate-900 bg-slate-950/80 relative z-20">
+        <LiveImpactStats />
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════
           SECTION 2: 3 LANGKAH MUDAH BAGI WARGA
       ══════════════════════════════════════════════════════════════ */}
       <RevealSection id="alur" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
@@ -421,6 +443,13 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             })}
           </div>
         </div>
+      </RevealSection>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION: LIVE TICKET TRACKER (Cek Status Tanpa Login)
+      ══════════════════════════════════════════════════════════════ */}
+      <RevealSection id="lacak-tiket" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+        <LiveTicketTracker />
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
@@ -533,7 +562,14 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION 7: TANYA JAWAB WARGA (FAQ)
+          SECTION 7: TIM PENGEMBANG RESMI URBANPULSE
+      ══════════════════════════════════════════════════════════════ */}
+      <RevealSection id="tim" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
+        <DevTeamSection />
+      </RevealSection>
+
+      {/* ══════════════════════════════════════════════════════════════
+          SECTION 8: TANYA JAWAB WARGA (FAQ)
       ══════════════════════════════════════════════════════════════ */}
       <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900">
         <div className="max-w-3xl mx-auto">
