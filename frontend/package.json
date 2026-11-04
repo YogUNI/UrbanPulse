@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node dev.js",
+    "dev:citizen": "vite",
     "dev:admin": "vite --config vite.admin.config.ts",
     "build": "tsc && vite build",
     "build:admin": "tsc && vite build --config vite.admin.config.ts",
