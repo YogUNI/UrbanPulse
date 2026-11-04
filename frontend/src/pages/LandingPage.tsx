@@ -333,11 +333,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             </span>
           </h1>
 
-          <p className="max-w-2xl text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] bg-slate-950/40 px-5 py-3 rounded-2xl border border-slate-800/40 backdrop-blur-sm">
-            <span className="font-bold text-white block sm:inline">
-              Satu Laporan Anda, Menyelamatkan Ratusan Pengguna Jalan.
-            </span>{' '}
-            Laporan Anda tidak berhenti di tumpukan dokumen. Teknologi deduplikasi 50m dan integrasi langsung ke dinas memastikan perbaikan diprioritaskan secara transparan.
+          <p className="max-w-2xl text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] bg-slate-950/40 px-4 py-2 rounded-2xl border border-slate-800/40 backdrop-blur-sm">
+            Bukan sekadar formulir aduan biasa. UrbanPulse menghubungkan suaramu langsung ke dinas terkait
+            dengan akurasi GPS presisi, navigasi peta interaktif cepat, dan pemantauan perbaikan transparan hingga tuntas.
           </p>
 
           {/* Main Action Buttons */}
@@ -612,25 +610,36 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       {/* ══════════════════════════════════════════════════════════════
           FOOTER
       ══════════════════════════════════════════════════════════════ */}
-      <footer className="border-t border-slate-900 py-8 px-4 sm:px-6 bg-slate-950">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-2.5">
-            <AppLogo size="sm" />
-            <span className="font-bold text-slate-400">UrbanPulse</span>
-            <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
+      <footer className="border-t border-slate-900 py-10 px-4 sm:px-6 bg-slate-950">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="text-center sm:text-left max-w-3xl">
+            <h4 className="text-base sm:text-lg font-bold text-white mb-1.5">
+              Satu Laporan Anda, Menyelamatkan Ratusan Pengguna Jalan.
+            </h4>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Laporan Anda tidak berhenti di tumpukan dokumen. Teknologi deduplikasi 50m dan integrasi langsung ke dinas memastikan perbaikan diprioritaskan secara transparan.
+            </p>
           </div>
 
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/YogUNI/UrbanPulse"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-300 transition"
-            >
-              GitHub Repository ★
-            </a>
-            <span>·</span>
-            <span className="text-emerald-400 font-mono">120 FPS WebGL Engine Verified</span>
+          <div className="border-t border-slate-900/80 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div className="flex items-center gap-2.5">
+              <AppLogo size="sm" />
+              <span className="font-bold text-slate-400">UrbanPulse</span>
+              <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <a
+                href="https://github.com/YogUNI/UrbanPulse"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-slate-300 transition"
+              >
+                GitHub Repository ★
+              </a>
+              <span>·</span>
+              <span className="text-emerald-400 font-mono">120 FPS WebGL Engine Verified</span>
+            </div>
           </div>
         </div>
       </footer>
