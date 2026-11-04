@@ -69,21 +69,54 @@ const pinPickerIcon = L.divIcon({
   iconAnchor: [16, 32],
 });
 
-// GPS Current User Marker Icon
-const userGpsIcon = L.divIcon({
-  className: 'user-gps-marker',
-  html: `
-    <div style="
-      width: 18px; height: 18px;
-      background-color: #0284c7;
-      border-radius: 50%;
-      border: 3px solid #ffffff;
-      box-shadow: 0 0 0 5px rgba(2,132,199,0.35), 0 3px 8px rgba(0,0,0,0.3);
-    "></div>
-  `,
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
+// GPS Current User Marker Icon with radar wave & directional orientation
+const createUserGpsIcon = (heading: number | null) => {
+  return L.divIcon({
+    className: 'user-gps-marker',
+    html: `
+      <div style="position: relative; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">
+        <div style="
+          position: absolute;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: rgba(14, 165, 233, 0.25);
+          animation: userPulse 2s ease-out infinite;
+        "></div>
+        ${
+          heading !== null && heading !== undefined
+            ? `
+          <div style="
+            position: absolute;
+            top: 2px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 12px solid #0284c7;
+            transform-origin: 50% 16px;
+            transform: rotate(${heading}deg);
+            filter: drop-shadow(0 0 3px rgba(14,165,233,0.8));
+          "></div>
+        `
+            : ''
+        }
+        <div style="
+          position: relative;
+          width: 16px;
+          height: 16px;
+          background: #0284c7;
+          border-radius: 50%;
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(2,132,199,0.35), 0 3px 8px rgba(0,0,0,0.3);
+          z-index: 2;
+        "></div>
+      </div>
+    `,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+  });
+};
 
 // ─── Location Picker Map Event ──────────────────────────────────────────────
 const LocationPicker: React.FC<{
@@ -191,11 +224,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     lng: defaultCenter[1],
   });
 
-  // GPS User location state
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(
+  // GPS User location & Heading state
+  const [userLocation, setUserLocation] = useState<{
+    lat: number;
+    lng: number;
+    accuracy?: number;
+    heading?: number | null;
+  } | null>(
     initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng } : null
   );
+  const [userHeading, setUserHeading] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
+  const [hasAutoLocated, setHasAutoLocated] = useState(false);
+  const autoLocatedRef = useRef(false);
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(
     initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 } : null
   );
@@ -207,6 +248,60 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setUserLocation({ lat: initialCenter.lat, lng: initialCenter.lng });
     }
   }, [initialCenter]);
+
+  // Otomatis deteksi orientasi / kompas perangkat (Device Orientation / Compass)
+  useEffect(() => {
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      // webkitCompassHeading untuk perangkat iOS / mobile Safari, alpha untuk Chrome / Android
+      let compassHeading: number | null = null;
+      if ((e as any).webkitCompassHeading !== undefined) {
+        compassHeading = (e as any).webkitCompassHeading;
+      } else if (e.alpha !== null) {
+        compassHeading = 360 - e.alpha;
+      }
+      if (compassHeading !== null) {
+        setUserHeading(Math.round(compassHeading));
+      }
+    };
+
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', handleOrientation, true);
+    }
+    return () => {
+      if (window.DeviceOrientationEvent) {
+        window.removeEventListener('deviceorientation', handleOrientation, true);
+      }
+    };
+  }, []);
+
+  // Otomatis minta GPS saat user/warga pertama kali membuka peta / login
+  useEffect(() => {
+    if (autoLocatedRef.current || hasAutoLocated) return;
+    if (!navigator.geolocation) return;
+
+    autoLocatedRef.current = true;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy, heading } = pos.coords;
+        const hd = heading !== null && !isNaN(heading) ? heading : null;
+        setUserLocation({ lat: latitude, lng: longitude, accuracy, heading: hd });
+        if (hd !== null) setUserHeading(hd);
+        // Otomatis geser peta langsung ke lokasi user dengan zoom yang pas
+        setFlyTarget({ lat: latitude, lng: longitude, zoom: 16 });
+        setLocating(false);
+        setHasAutoLocated(true);
+        showToast('📍 Peta otomatis disesuaikan ke lokasi Anda!', 'success');
+      },
+      (err) => {
+        setLocating(false);
+        setHasAutoLocated(true);
+        // Jika user tidak mengizinkan, peta tetap di lokasi default tanpa crash
+        console.log('Auto geolocation status:', err.message);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  }, [hasAutoLocated, showToast]);
 
   // Hotspot Clusters state (DBSCAN)
   const [showHotspots, setShowHotspots] = useState(false);
@@ -249,9 +344,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        const coords = { lat: latitude, lng: longitude, accuracy };
+        const { latitude, longitude, accuracy, heading } = pos.coords;
+        const hd = heading !== null && !isNaN(heading) ? heading : userHeading;
+        const coords = { lat: latitude, lng: longitude, accuracy, heading: hd };
         setUserLocation(coords);
+        if (hd !== null) setUserHeading(hd);
         setFlyTarget({ lat: latitude, lng: longitude, zoom: 16 });
         setLocating(false);
         showToast('📍 Lokasi Anda berhasil ditemukan!', 'success');
@@ -289,8 +386,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
-  // Map Tile Mode (Google Earth Satellite vs Standard Streets)
-  const [tileMode, setTileMode] = useState<'satellite' | 'streets'>('satellite');
+  // Map Tile Mode (Default: streets / Peta Jalan Bersih, dengan opsi Satelit Esri)
+  const [tileMode, setTileMode] = useState<'satellite' | 'streets'>('streets');
 
   return (
     <div className="relative w-full h-full">
@@ -347,10 +444,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {/* User GPS Pin + Accuracy Circle */}
         {userLocation && (
           <>
-            <Marker position={[userLocation.lat, userLocation.lng]} icon={userGpsIcon}>
+            <Marker position={[userLocation.lat, userLocation.lng]} icon={createUserGpsIcon(userHeading ?? userLocation.heading ?? null)}>
               <Popup>
                 <div className="text-xs font-bold text-slate-800">
                   📍 Posisi Anda Saat Ini
+                  {userHeading !== null && (
+                    <div className="text-[10px] text-sky-600 font-semibold mt-0.5">
+                      Arah Kompas: {userHeading}°
+                    </div>
+                  )}
                   <div className="text-[10px] text-slate-500 font-normal mt-0.5">
                     Akurasi GPS: ~{Math.round(userLocation.accuracy || 15)} meter
                   </div>
@@ -544,8 +646,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           className="px-3.5 py-2.5 bg-white/95 hover:bg-white text-slate-800 rounded-2xl shadow-md border border-slate-200/80 font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0"
           title="Ganti Mode Peta: Satelit Google Earth vs Peta Jalan"
         >
-          <Layers size={16} className="text-emerald-600" />
-          <span>{tileMode === 'satellite' ? 'Satelit: ON' : 'Peta Jalan'}</span>
+          <Layers size={16} className={tileMode === 'satellite' ? 'text-emerald-600' : 'text-sky-600'} />
+          <span>{tileMode === 'streets' ? 'Peta Jalan (Default)' : 'Satelit: ON'}</span>
         </button>
         {/* Hotspot Layer Toggle */}
         <button

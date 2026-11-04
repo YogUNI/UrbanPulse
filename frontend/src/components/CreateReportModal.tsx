@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Category } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { reverseGeocode } from '../services/geocoding';
-import { MapPin, X, AlertCircle, Camera, Loader2, Sparkles, ChevronDown, FileText, AlignLeft, Check } from 'lucide-react';
+import { MapPin, X, AlertCircle, Camera, Loader2, Sparkles, ChevronDown, FileText, AlignLeft, Check, Upload, Trash2 } from 'lucide-react';
 import api from '../services/api';
 
 interface CreateReportModalProps {
@@ -32,6 +32,57 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
   const [resolvingAddress, setResolvingAddress] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Fungsi kompres dan ubah foto perangkat menjadi Base64 yang ringan
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('File harus berupa gambar (JPEG, PNG, WebP)', 'error');
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('Ukuran foto maksimal 8MB', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        // Resize foto jika terlalu besar agar hemat bandwidth dan loading cepat
+        const canvas = document.createElement('canvas');
+        const maxDim = 1280;
+        let w = img.width;
+        let h = img.height;
+
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.82);
+          setPhotoUrl(compressedBase64);
+          showToast('📸 Foto bukti berhasil dipilih dari perangkat!', 'success');
+        }
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Auto Reverse Geocode ketika titik koordinat terpilih
   useEffect(() => {
@@ -254,36 +305,82 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
             />
           </div>
 
-          {/* URL Foto Bukti */}
+          {/* Unggah Foto Bukti Lapangan */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-              <Camera size={13} className="text-blue-500" />
-              <span>Foto Bukti Lapangan (URL Opsional)</span>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Camera size={13} className="text-blue-500" />
+                <span>Foto Bukti Lapangan</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Dari Perangkat (Galeri / Kamera)</span>
             </label>
-            <div className="relative">
-              <input
-                type="url"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/... atau link foto online"
-                className="w-full text-sm px-4 py-3 pl-10 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-slate-800 placeholder:text-slate-400 font-medium transition shadow-xs"
-              />
-              <Camera size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            </div>
-            {photoUrl && (
-              <div className="mt-2.5 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs max-h-40 bg-slate-50 relative group">
+
+            {/* Input File Tersembunyi */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileUpload}
+            />
+
+            {!photoUrl ? (
+              /* Dropzone / Upload Area */
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/40 rounded-2xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-blue-600 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition duration-200">
+                  <Upload size={20} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-700 group-hover:text-blue-600 transition">
+                    Klik untuk Ambil / Upload Foto dari Perangkat
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    Mendukung kamera langsung di HP & file gambar (JPG, PNG, WebP)
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Preview Foto Terpilih */
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900 group max-h-52">
                 <img
                   src={photoUrl}
-                  alt="Preview foto laporan"
-                  className="w-full h-40 object-cover group-hover:scale-105 transition duration-300"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = 'none';
-                  }}
+                  alt="Preview bukti foto"
+                  className="w-full h-48 object-cover group-hover:opacity-90 transition"
                 />
+                {/* Overlay actions */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 flex items-end justify-between p-3">
+                  <span className="text-[11px] font-semibold text-white bg-emerald-500/90 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <Check size={12} /> Foto siap dikirim
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-2.5 py-1 text-xs font-bold bg-white/90 hover:bg-white text-slate-800 rounded-lg shadow-sm cursor-pointer transition"
+                    >
+                      Ganti Foto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoUrl('');
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="p-1 text-rose-300 hover:text-white hover:bg-rose-600/80 bg-rose-500/30 rounded-lg cursor-pointer transition"
+                      title="Hapus foto"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
+
             <p className="text-[11px] text-slate-400 mt-1.5">
-              * Lampirkan foto kondisi nyata untuk membantu petugas dan admin memprioritaskan penanganan.
+              * Foto kondisi nyata sangat membantu petugas dinas memverifikasi dan mempercepat penanganan masalah.
             </p>
           </div>
 

@@ -44,6 +44,22 @@ html {
   cursor: crosshair !important;
 }
 
+/* User GPS Radar Animation */
+@keyframes userPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
 /* ===== Toast Slide-in Animation ===== */
 @keyframes slideIn {
   from {
