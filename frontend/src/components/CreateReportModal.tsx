@@ -162,7 +162,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/80 p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-500 flex items-center justify-center bg-slate-950/80 p-4 animate-in fade-in duration-150"
       style={{ isolation: 'isolate' }}
     >
       <div
@@ -197,7 +197,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4">
           {!user && (
             <div className="p-3 bg-amber-50 text-amber-800 text-xs rounded-2xl border border-amber-200 flex items-center gap-2">
-              <AlertCircle size={16} className="text-amber-600 flex-shrink-0" />
+              <AlertCircle size={16} className="text-amber-600 shrink-0" />
               <span>Perhatian: Anda belum login. Silakan login terlebih dahulu untuk mengirim laporan.</span>
             </div>
           )}
@@ -226,7 +226,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
             {/* Live Address Display */}
             <div className="pt-1.5 border-t border-blue-100/60 flex items-start gap-2">
-              <Sparkles size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
+              <Sparkles size={14} className="text-blue-500 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Estimasi Alamat Jalan (Otomatis):
@@ -247,7 +247,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
           {/* Kategori */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
               <span>Kategori Permasalahan <span className="text-rose-500">*</span></span>
               {categoryId && (
                 <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
@@ -275,7 +275,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
           {/* Judul Laporan */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
               <FileText size={13} className="text-blue-500" />
               <span>Judul Laporan Singkat <span className="text-rose-500">*</span></span>
             </label>
@@ -291,7 +291,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
           {/* Deskripsi */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
               <AlignLeft size={13} className="text-blue-500" />
               <span>Deskripsi & Dampak Lapangan <span className="text-rose-500">*</span></span>
             </label>
