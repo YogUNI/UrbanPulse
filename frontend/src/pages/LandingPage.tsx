@@ -324,7 +324,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           {/* Main Title */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]">
-            Temukan Masalah di Jalan?
+            Menemukan Masalah
+            <br />
+            <span className="whitespace-nowrap">di Jalan?</span>
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
               Foto. Laporkan. Selesai.
