@@ -1,8 +1,11 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-html {
+html, body {
   scroll-behavior: smooth;
+  background-color: #020617 !important;
+  color: #ffffff;
+  min-height: 100vh;
 }
 
 /* ===== Leaflet Map 90Hz - 120Hz Hardware Acceleration ===== */
