@@ -1,0 +1,7 @@
+[tool.pyrefly]
+python-interpreter-path = ["./analytics/.venv/Scripts/python.exe"]
+search-path = ["./analytics", "./analytics/src"]
+site-packages-path = ["./analytics/.venv/Lib/site-packages"]
+
+[errors]
+missing-import = "ignore"
