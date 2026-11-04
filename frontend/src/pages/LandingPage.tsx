@@ -258,17 +258,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           {/* Real Authentication & Onboarding Buttons */}
           <div className="flex items-center gap-2.5">
-            <a
-              href="http://localhost:3001"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono font-bold text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition cursor-pointer shadow-sm"
-              title="Buka Pusat Komando Admin (Port 3001)"
-            >
-              <Shield size={12} className="text-amber-400" />
-              <span>Admin</span>
-            </a>
-
             <button
               type="button"
               onClick={() => onLogin('login')}
