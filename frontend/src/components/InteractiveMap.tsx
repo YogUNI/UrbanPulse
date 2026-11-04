@@ -146,16 +146,19 @@ const MapCenterTracker: React.FC<{
   return null;
 };
 
-// ─── Map Fly-To Helper Controller ──────────────────────────────────────────
+// ─── Map Cinematic Fly-To Helper Controller (Google Maps Gliding Flight) ───
 const MapController: React.FC<{
   targetCoord: { lat: number; lng: number; zoom?: number } | null;
 }> = ({ targetCoord }) => {
   const map = useMap();
   useEffect(() => {
     if (targetCoord) {
-      map.flyTo([targetCoord.lat, targetCoord.lng], targetCoord.zoom || 16, {
-        duration: 1.4,
-        easeLinearity: 0.25,
+      // Menggunakan kurva penerbangan sinematik seperti Google Maps (zoom out sejenak saat melayang lalu zoom in mulus ke tujuan)
+      map.flyTo([targetCoord.lat, targetCoord.lng], targetCoord.zoom || 17, {
+        animate: true,
+        duration: 2.2, // durasi meluncur yang mulus dan elegan
+        easeLinearity: 0.1, // easing kurva meluncur halus
+        noMoveStart: false,
       });
     }
   }, [targetCoord, map]);
@@ -582,7 +585,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               icon={createCustomIcon(report.status)}
               ref={(ref) => {
                 if (ref && isSelected) {
-                  ref.openPopup();
+                  // Beri jeda halus setelah kamera terbang sampai ke tujuan baru buka popup
+                  setTimeout(() => {
+                    ref.openPopup();
+                  }, 1200);
                 }
               }}
               eventHandlers={{
