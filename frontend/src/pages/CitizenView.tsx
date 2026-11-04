@@ -51,6 +51,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   // Map / report creation
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCoord, setSelectedCoord] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [pickerMode, setPickerMode] = useState(false);
 
   // Sidebar
@@ -167,70 +168,84 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
     : reports;
 
   // ─── Report Card Renderer ────────────────────────────────────────────────
-  const renderCard = (report: Report, showActions: boolean) => (
-    <div
-      key={report.id}
-      className="p-3.5 rounded-2xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md hover:shadow-sky-500/10"
-    >
-      {/* Top: Category badge + Status badge */}
-      <div className="flex items-center justify-between gap-1 flex-wrap">
-        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60">
-          {report.category_name}
-        </span>
-        <span className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-800 text-slate-400'}`}>
-          {STATUS_LABEL[report.status] || report.status}
-        </span>
-      </div>
+  const renderCard = (report: Report, showActions: boolean) => {
+    const isSelected = selectedReport?.id === report.id;
+    return (
+      <div
+        key={report.id}
+        onClick={() => {
+          setSelectedReport(report);
+          showToast(`🎯 Menuju lokasi: ${report.title}`, 'info');
+        }}
+        className={`p-3.5 rounded-2xl border transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md cursor-pointer ${
+          isSelected
+            ? 'border-sky-400 bg-sky-950/50 shadow-sky-500/25 ring-2 ring-sky-500/30'
+            : 'border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 hover:shadow-sky-500/10'
+        }`}
+      >
+        {/* Top: Category badge + Status badge */}
+        <div className="flex items-center justify-between gap-1 flex-wrap">
+          <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60">
+            {report.category_name}
+          </span>
+          <span className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-800 text-slate-400'}`}>
+            {STATUS_LABEL[report.status] || report.status}
+          </span>
+        </div>
 
-      {/* Title + Description */}
-      <h4 className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors line-clamp-1">{report.title}</h4>
-      <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{report.description}</p>
+        {/* Title + Description */}
+        <h4 className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors line-clamp-1">{report.title}</h4>
+        <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{report.description}</p>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]">
-        <span className="flex items-center gap-1 text-sky-400 font-bold">
-          <ThumbsUp size={11} /> {report.confirmation_count}
-        </span>
-        <div className="flex items-center gap-1">
-          {/* Edit/Delete: only for pending reports in "mine" tab */}
-          {showActions && report.status === 'pending' && (
-            <>
-              <button
-                onClick={() => openEdit(report)}
-                className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-950/40 rounded-lg cursor-pointer transition"
-                title="Edit Laporan"
-              >
-                <Pencil size={13} />
-              </button>
-              <button
-                onClick={() => setDeleteModal({ open: true, reportId: report.id, title: report.title })}
-                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg cursor-pointer transition"
-                title="Hapus Laporan"
-              >
-                <Trash2 size={13} />
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => {
-              setDiscussionReport(report);
-              setIsDiscussionOpen(true);
-            }}
-            className="flex items-center gap-1 text-slate-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
-            title="Diskusi Komunitas"
-          >
-            <MessageSquare size={12} /> Diskusi
-          </button>
-          <button
-            onClick={() => viewAuditTrail(report)}
-            className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
-          >
-            <History size={12} /> Riwayat
-          </button>
+        {/* Footer */}
+        <div
+          className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="flex items-center gap-1 text-sky-400 font-bold">
+            <ThumbsUp size={11} /> {report.confirmation_count}
+          </span>
+          <div className="flex items-center gap-1">
+            {/* Edit/Delete: only for pending reports in "mine" tab */}
+            {showActions && report.status === 'pending' && (
+              <>
+                <button
+                  onClick={() => openEdit(report)}
+                  className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-950/40 rounded-lg cursor-pointer transition"
+                  title="Edit Laporan"
+                >
+                  <Pencil size={13} />
+                </button>
+                <button
+                  onClick={() => setDeleteModal({ open: true, reportId: report.id, title: report.title })}
+                  className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg cursor-pointer transition"
+                  title="Hapus Laporan"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => {
+                setDiscussionReport(report);
+                setIsDiscussionOpen(true);
+              }}
+              className="flex items-center gap-1 text-slate-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
+              title="Diskusi Komunitas"
+            >
+              <MessageSquare size={12} /> Diskusi
+            </button>
+            <button
+              onClick={() => viewAuditTrail(report)}
+              className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
+            >
+              <History size={12} /> Riwayat
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
@@ -362,6 +377,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         <div className="absolute inset-0 z-10">
           <InteractiveMap
             reports={filteredReports}
+            selectedReport={selectedReport}
+            onSelectReport={(rep) => setSelectedReport(rep)}
             pickerMode={pickerMode}
             selectedCoord={selectedCoord}
             onCoordSelect={handleCoordSelect}

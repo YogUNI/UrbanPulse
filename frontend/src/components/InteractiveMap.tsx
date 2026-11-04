@@ -193,6 +193,7 @@ const MapLegend: React.FC = () => {
 // ─── Main Component ─────────────────────────────────────────────────────────
 interface InteractiveMapProps {
   reports: Report[];
+  selectedReport?: Report | null;
   onSelectReport?: (report: Report) => void;
   pickerMode?: boolean;
   selectedCoord?: { lat: number; lng: number } | null;
@@ -205,6 +206,7 @@ interface InteractiveMapProps {
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   reports,
+  selectedReport,
   onSelectReport,
   pickerMode = false,
   selectedCoord,
@@ -248,6 +250,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setUserLocation({ lat: initialCenter.lat, lng: initialCenter.lng });
     }
   }, [initialCenter]);
+
+  // Terbang langsung ke koordinat laporan saat dipilih dari sidebar
+  useEffect(() => {
+    if (selectedReport?.location?.coordinates) {
+      const [lng, lat] = selectedReport.location.coordinates;
+      setFlyTarget({ lat, lng, zoom: 17 });
+    }
+  }, [selectedReport]);
 
   // Otomatis deteksi orientasi / kompas perangkat (Device Orientation / Compass)
   useEffect(() => {
@@ -563,12 +573,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {reports.map((report) => {
           if (!report.location?.coordinates) return null;
           const [lng, lat] = report.location.coordinates;
+          const isSelected = selectedReport?.id === report.id;
 
           return (
             <Marker
               key={report.id}
               position={[lat, lng]}
               icon={createCustomIcon(report.status)}
+              ref={(ref) => {
+                if (ref && isSelected) {
+                  ref.openPopup();
+                }
+              }}
               eventHandlers={{
                 click: () => {
                   if (onSelectReport) onSelectReport(report);
