@@ -6,7 +6,6 @@ import { CitizenBeforeAfter } from '../components/landing/CitizenBeforeAfter';
 import { InteractiveReportDemo } from '../components/landing/InteractiveReportDemo';
 import { CitizenTestimonials } from '../components/landing/CitizenTestimonials';
 import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
-import { LiveTicketTracker } from '../components/landing/LiveTicketTracker';
 import { LiveImpactStats } from '../components/landing/LiveImpactStats';
 import {
   MapPin, Camera, CheckCircle2, Shield,
@@ -22,7 +21,6 @@ interface LandingPageProps {
 
 const NAV_LINKS = [
   { id: 'alur', label: 'Cara Lapor' },
-  { id: 'lacak-tiket', label: 'Lacak Tiket' },
   { id: 'simulator-lapor', label: 'Simulasi Lapor' },
   { id: 'komparasi', label: 'Hasil Nyata' },
   { id: 'simulasi-dedup', label: 'Teknologi 50m' },
@@ -441,13 +439,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             })}
           </div>
         </div>
-      </RevealSection>
-
-      {/* ══════════════════════════════════════════════════════════════
-          SECTION: LIVE TICKET TRACKER (Cek Status Tanpa Login)
-      ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="lacak-tiket" className="py-24 px-4 sm:px-6 border-t border-slate-900">
-        <LiveTicketTracker />
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
