@@ -8,7 +8,6 @@ import { CitizenTestimonials } from '../components/landing/CitizenTestimonials';
 import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
 import { LiveTicketTracker } from '../components/landing/LiveTicketTracker';
 import { LiveImpactStats } from '../components/landing/LiveImpactStats';
-import { DevTeamSection } from '../components/landing/DevTeamSection';
 import {
   MapPin, Camera, CheckCircle2, Shield,
   ArrowRight, LogIn, UserPlus, Sparkles,
@@ -28,7 +27,6 @@ const NAV_LINKS = [
   { id: 'komparasi', label: 'Hasil Nyata' },
   { id: 'simulasi-dedup', label: 'Teknologi 50m' },
   { id: 'testimoni', label: 'Suara Warga' },
-  { id: 'tim', label: 'Pengembang' },
   { id: 'faq', label: 'FAQ' },
 ];
 
@@ -562,16 +560,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION 7: TIM PENGEMBANG RESMI URBANPULSE
+          SECTION 7: TANYA JAWAB WARGA (FAQ)
       ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="tim" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
-        <DevTeamSection />
-      </RevealSection>
-
-      {/* ══════════════════════════════════════════════════════════════
-          SECTION 8: TANYA JAWAB WARGA (FAQ)
-      ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+      <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900 bg-slate-950/40">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-14">
             <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
