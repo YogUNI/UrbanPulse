@@ -11,7 +11,7 @@ import {
   MapPin, Camera, CheckCircle2, Shield,
   ArrowRight, LogIn, UserPlus, Sparkles,
   ChevronDown, HelpCircle, Eye, Activity,
-  Zap, Layers, Cpu, Smartphone, Navigation, Database
+  Zap, Layers, Cpu, Smartphone, Navigation
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -607,7 +607,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           {/* Interactive Simulation Sandbox Frame */}
           <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
+            <div className="mb-6 pb-6 border-b border-slate-800">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
@@ -621,11 +621,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
                 <p className="text-xs text-slate-400 mt-1 max-w-2xl">
                   Klik titik mana pun pada peta untuk membuat laporan pertama. Lalu klik titik kedua di dekatnya (dalam radius 50m) untuk melihat bagaimana sistem otomatis menggabungkannya menjadi 1 tiket kerja terpadu.
                 </p>
-              </div>
-
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-400 flex-shrink-0">
-                <Database size={14} className="text-sky-400" />
-                <span>PostGIS ST_DWithin Geodetic Buffer</span>
               </div>
             </div>
 
