@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { ShieldCheck, Clock, MapPin, CheckCircle2, Play, Pause, RotateCcw, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, MapPin, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 export function CitizenBeforeAfter() {
   const [sliderPos, setSliderPos] = useState(50); // percentage 0 to 100
@@ -46,32 +46,12 @@ export function CitizenBeforeAfter() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4 select-none">
       {/* Top Meta Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div className="flex items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-slate-400">Kasus Riil #7291:</span>
           <span className="text-xs font-bold text-white flex items-center gap-1.5">
             <MapPin size={13} className="text-sky-400" /> Jl. Kebon Jeruk Raya, Jakarta Barat
           </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-sky-400 text-xs font-mono text-sky-400 transition cursor-pointer"
-          >
-            {isAutoPlaying ? <Pause size={12} /> : <Play size={12} />}
-            <span>{isAutoPlaying ? 'Jeda Otomatis' : 'Putar Otomatis'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { setSliderPos(50); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-600 text-xs font-mono text-slate-400 hover:text-white transition cursor-pointer"
-          >
-            <RotateCcw size={12} />
-            <span>Reset (50%)</span>
-          </button>
         </div>
       </div>
 

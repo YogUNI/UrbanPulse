@@ -497,13 +497,10 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
           <div className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest mb-2">
             BUKTI AKUNTABILITAS PUBLIK
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
+          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Bukan Sekadar Janji.<br />
             <span className="text-emerald-400">Lihat Hasil Perbaikan Nyata.</span>
           </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Setiap pengerjaan oleh petugas lapangan wajib mengunggah foto komparasi sebelum dan sesudah. Warga dapat menggeser slider di bawah untuk memverifikasi hasilnya tanpa saling tumpang tindih.
-          </p>
         </div>
 
         <CitizenBeforeAfter />
@@ -626,19 +623,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
               <AppLogo size="sm" />
               <span className="font-bold text-slate-400">UrbanPulse</span>
               <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <a
-                href="https://github.com/YogUNI/UrbanPulse"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-slate-300 transition"
-              >
-                GitHub Repository ★
-              </a>
-              <span>·</span>
-              <span className="text-emerald-400 font-mono">120 FPS WebGL Engine Verified</span>
             </div>
           </div>
         </div>
