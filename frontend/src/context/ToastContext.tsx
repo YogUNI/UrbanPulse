@@ -30,13 +30,13 @@ const ToastItem: React.FC<{ toast: Toast; onRemove: (id: string) => void }> = ({
     <div
       className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-white text-sm font-semibold max-w-sm border border-white/10 animate-slide-in ${config.bg}`}
     >
-      <span className="w-5 h-5 flex items-center justify-center rounded-full bg-white/25 text-xs font-black flex-shrink-0">
+      <span className="w-5 h-5 flex items-center justify-center rounded-full bg-white/25 text-xs font-black shrink-0">
         {config.icon}
       </span>
       <span className="flex-1 leading-snug">{toast.message}</span>
       <button
         onClick={() => onRemove(toast.id)}
-        className="text-white/60 hover:text-white ml-1 flex-shrink-0 cursor-pointer transition text-base leading-none"
+        className="text-white/60 hover:text-white ml-1 shrink-0 cursor-pointer transition text-base leading-none"
       >
         ✕
       </button>
@@ -70,7 +70,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {/* Toast Container — top-right, above everything */}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none">
+      <div className="fixed top-4 right-4 z-9999 flex flex-col gap-2 pointer-events-none">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
         ))}
