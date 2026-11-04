@@ -337,7 +337,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           <p className="max-w-2xl text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] bg-slate-950/40 px-4 py-2 rounded-2xl border border-slate-800/40 backdrop-blur-sm">
             Bukan sekadar formulir aduan biasa. UrbanPulse menghubungkan suaramu langsung ke dinas terkait
-            dengan akurasi GPS presisi, visualisasi peta 3D 120 FPS, dan pemantauan perbaikan transparan hingga tuntas.
+            dengan akurasi GPS presisi, navigasi peta interaktif cepat, dan pemantauan perbaikan transparan hingga tuntas.
           </p>
 
           {/* Main Action Buttons */}
@@ -623,48 +623,90 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION 8: GRAND FINALE CITIZEN CALL TO ACTION
+          SECTION 8: CITIZEN ACTION & COMMUNITY STATS CARD
       ══════════════════════════════════════════════════════════════ */}
-      <RevealSection className="py-28 px-4 sm:px-6 relative overflow-hidden text-center border-t border-slate-900 bg-slate-950/80">
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_100%,rgba(14,165,233,0.18),transparent_70%)] pointer-events-none" />
+      <RevealSection className="py-20 px-4 sm:px-6 relative overflow-hidden border-t border-slate-900 bg-slate-950/90">
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_100%,rgba(14,165,233,0.15),transparent_70%)] pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-          {/* Official Logo in CTA */}
-          <div className="flex justify-center">
-            <AppLogo size="xl" glow className="shadow-2xl shadow-sky-500/30" />
-          </div>
+        <div className="relative z-10 max-w-5xl mx-auto">
+          {/* Futuristic Glassmorphic Banner Card */}
+          <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-slate-800 shadow-2xl backdrop-blur-xl relative overflow-hidden">
+            {/* Ambient Background Glows */}
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-tight">
-            Suaramu, Kotamu.
-            <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
-              Wujudkan Kota yang Nyaman Bersama.
-            </span>
-          </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Left Column: Heading & Value Proposition */}
+              <div className="lg:col-span-7 space-y-4 text-left">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-bold">
+                  <Sparkles size={13} className="text-cyan-400" />
+                  <span>Komunitas Peduli Kota</span>
+                </div>
+                
+                <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight tracking-tight">
+                  Satu Laporan Anda,
+                  <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
+                    Menyelamatkan Ratusan Pengguna Jalan.
+                  </span>
+                </h2>
+                
+                <p className="text-slate-400 text-sm leading-relaxed max-w-xl">
+                  Laporan Anda tidak berhenti di tumpukan dokumen. Teknologi deduplikasi 50m dan integrasi langsung ke dinas memastikan perbaikan diprioritaskan secara transparan.
+                </p>
 
-          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Daftar akun warga gratis sekarang dan jadilah bagian dari perubahan nyata tata kelola kota digital yang transparan, modern, dan responsif.
-          </p>
+                {/* Quick Trust Highlights */}
+                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-semibold text-slate-300">
+                  <div className="flex items-center gap-1.5 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <CheckCircle2 size={14} className="text-emerald-400" /> 100% Gratis & Terbuka
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <Shield size={14} className="text-sky-400" /> Data Aman & Terverifikasi
+                  </div>
+                </div>
+              </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
-            <button
-              type="button"
-              onClick={onRegister}
-              className="px-8 py-4 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-2xl transition-all shadow-2xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
-            >
-              <UserPlus size={16} />
-              Daftar Akun Warga Sekarang
-              <ArrowRight size={16} />
-            </button>
+              {/* Right Column: Interactive Action Hub Card */}
+              <div className="lg:col-span-5 flex flex-col gap-3.5 bg-slate-950/60 p-6 rounded-2xl border border-slate-800/80">
+                <div className="flex items-center gap-3 pb-3 border-b border-slate-800/80">
+                  <AppLogo size="md" glow />
+                  <div>
+                    <h4 className="text-sm font-bold text-white">Mulai Partisipasi Sekarang</h4>
+                    <p className="text-[11px] text-slate-400">Pilih akses sesuai kebutuhan Anda</p>
+                  </div>
+                </div>
 
-            <button
-              type="button"
-              onClick={() => onLogin('login')}
-              className="px-8 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700 transition cursor-pointer flex items-center gap-2"
-            >
-              <LogIn size={16} className="text-sky-400" />
-              Masuk ke Akun Anda
-            </button>
+                <button
+                  type="button"
+                  onClick={onRegister}
+                  className="w-full py-3.5 px-5 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-xl transition-all shadow-lg shadow-sky-500/25 hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <UserPlus size={16} />
+                  <span>Daftar Akun Warga Baru</span>
+                  <ArrowRight size={15} />
+                </button>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onLogin('login')}
+                    className="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-xs rounded-xl border border-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <LogIn size={14} className="text-sky-400" />
+                    <span>Masuk Portal</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onEnterApp}
+                    className="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-xs rounded-xl border border-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Eye size={14} className="text-cyan-400" />
+                    <span>Peta Publik</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </RevealSection>
