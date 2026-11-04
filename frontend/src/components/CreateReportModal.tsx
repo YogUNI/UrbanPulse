@@ -103,7 +103,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
     }
   }, [isOpen, selectedCoord]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !user) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

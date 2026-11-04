@@ -8,9 +8,11 @@ import {
   PlusCircle, MapPin, ListFilter, Sparkles, History,
   ChevronLeft, ChevronRight, FileText, User2,
   Trash2, Pencil, ThumbsUp, X, MessageSquare,
+  LogIn, UserPlus, ShieldAlert,
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 // ─── Status helpers ─────────────────────────────────────────────────────────
 const STATUS_LABEL: Record<string, string> = {
@@ -36,6 +38,7 @@ interface CitizenViewProps {
   reports: Report[];
   categories: Category[];
   onRefresh: () => void;
+  onRequireLogin?: (tab?: 'login' | 'register') => void;
 }
 
 interface EditData {
@@ -45,8 +48,13 @@ interface EditData {
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
-export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, onRefresh }) => {
+export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, onRefresh, onRequireLogin }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
+
+  // Auth gate modal for guest/public mode
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authModalReason, setAuthModalReason] = useState<'create_report' | 'my_reports'>('create_report');
 
   // Map / report creation
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -101,9 +109,24 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   }, [sidebarTab, fetchMyReports]);
 
   // ─── Picker mode ────────────────────────────────────────────────────────
-  const handleStartReport = () => setPickerMode(true);
+  const handleStartReport = () => {
+    if (!user) {
+      showToast('Anda belum login. Silakan login atau buat akun terlebih dahulu untuk membuat laporan.', 'error');
+      setAuthModalReason('create_report');
+      setShowAuthModal(true);
+      return;
+    }
+    setPickerMode(true);
+  };
 
   const handleCoordSelect = (coord: { lat: number; lng: number }) => {
+    if (!user) {
+      showToast('Anda belum login. Silakan login atau buat akun terlebih dahulu untuk membuat laporan.', 'error');
+      setPickerMode(false);
+      setAuthModalReason('create_report');
+      setShowAuthModal(true);
+      return;
+    }
     setSelectedCoord(coord);
     setPickerMode(false);
     setIsModalOpen(true);
@@ -284,7 +307,15 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
                 <MapPin size={12} /> Semua
               </button>
               <button
-                onClick={() => setSidebarTab('mine')}
+                onClick={() => {
+                  if (!user) {
+                    showToast('Silakan login terlebih dahulu untuk melihat laporan Anda.', 'info');
+                    setAuthModalReason('my_reports');
+                    setShowAuthModal(true);
+                    return;
+                  }
+                  setSidebarTab('mine');
+                }}
                 className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   sidebarTab === 'mine'
                     ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-xs'
@@ -527,6 +558,74 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           setDiscussionReport(null);
         }}
       />
+
+      {/* ── Guest Auth Required Modal ── */}
+      {showAuthModal && (
+        <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 text-white max-w-md w-full rounded-3xl p-6 sm:p-7 shadow-2xl relative space-y-5">
+            {/* Ambient Top Glow */}
+            <div className="absolute -top-16 -right-16 w-36 h-36 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
+
+            <div className="flex items-start justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
+                <ShieldAlert size={24} />
+              </div>
+              <button
+                onClick={() => setShowAuthModal(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-white tracking-tight">
+                {authModalReason === 'create_report' ? 'Login untuk Membuat Laporan' : 'Login untuk Melihat Laporan Anda'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {authModalReason === 'create_report'
+                  ? 'Anda sedang berada dalam Mode Publik (Jelajahi Peta). Untuk menjaga keaslian dan akuntabilitas tindak lanjut dinas, silakan masuk atau daftar akun warga terlebih dahulu.'
+                  : 'Riwayat laporan tersimpan aman di akun Anda. Silakan masuk untuk melihat tiket dan memantau status pengerjaan dinas.'}
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthModal(false);
+                  if (onRequireLogin) onRequireLogin('login');
+                }}
+                className="w-full py-3 px-4 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm rounded-xl transition shadow-lg shadow-sky-500/25 cursor-pointer flex items-center justify-center gap-2"
+              >
+                <LogIn size={15} />
+                <span>Masuk ke Akun Anda</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthModal(false);
+                  if (onRequireLogin) onRequireLogin('register');
+                }}
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-500 text-slate-200 hover:text-white font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <UserPlus size={15} className="text-sky-400" />
+                <span>Daftar Akun Warga Baru</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="w-full py-2 text-center text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+              >
+                Tetap Jelajahi Peta (Mode Tamu)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
