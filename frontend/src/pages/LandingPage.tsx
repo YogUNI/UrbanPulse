@@ -607,23 +607,12 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       {/* ══════════════════════════════════════════════════════════════
           FOOTER
       ══════════════════════════════════════════════════════════════ */}
-      <footer className="border-t border-slate-900 py-10 px-4 sm:px-6 bg-slate-950">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="text-center sm:text-left max-w-3xl">
-            <h4 className="text-base sm:text-lg font-bold text-white mb-1.5">
-              Satu Laporan Anda, Menyelamatkan Ratusan Pengguna Jalan.
-            </h4>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Laporan Anda tidak berhenti di tumpukan dokumen. Teknologi deduplikasi 50m dan integrasi langsung ke dinas memastikan perbaikan diprioritaskan secara transparan.
-            </p>
-          </div>
-
-          <div className="border-t border-slate-900/80 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex items-center gap-2.5">
-              <AppLogo size="sm" />
-              <span className="font-bold text-slate-400">UrbanPulse</span>
-              <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
-            </div>
+      <footer className="border-t border-slate-900 py-8 px-4 sm:px-6 bg-slate-950">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <AppLogo size="sm" />
+            <span className="font-bold text-slate-400">UrbanPulse</span>
+            <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
           </div>
         </div>
       </footer>
