@@ -3,14 +3,13 @@ import { useAuth } from './context/AuthContext';
 import { LoginView } from './pages/LoginView';
 import { LandingPage } from './pages/LandingPage';
 import { CitizenView } from './pages/CitizenView';
-import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
 import { AboutModal } from './components/AboutModal';
 import { ProfileModal } from './components/ProfileModal';
 import { AppLogo } from './components/AppLogo';
 import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
-import { LogOut, RefreshCw, Info, ArrowLeft, User, LogIn, UserPlus } from 'lucide-react';
+import { LogOut, RefreshCw, Info, ArrowLeft, User, LogIn, UserPlus, Shield, ArrowRight } from 'lucide-react';
 
 import api from './services/api';
 
@@ -227,7 +226,24 @@ export function App() {
           <CitizenView reports={reports} categories={categories} onRefresh={fetchData} />
         )}
         {user?.role === 'admin' && (
-          <AdminView reports={reports} categories={categories} onRefresh={fetchData} />
+          <div className="flex-1 flex items-center justify-center p-6 bg-[#020617]">
+            <div className="max-w-md w-full bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-8 text-center shadow-2xl backdrop-blur-xl">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                <Shield size={32} />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-2">Pusat Komando Admin Terpisah</h2>
+              <p className="text-sm text-slate-300 mb-6 leading-relaxed">
+                Portal Admin sekarang beroperasi secara terdedikasi di port <span className="text-cyan-400 font-mono font-semibold">3001</span> agar manajemen kota lebih cepat, mandiri, dan tidak bertabrakan dengan warga.
+              </p>
+              <a
+                href="http://localhost:3001"
+                className="inline-flex items-center justify-center gap-2 w-full py-3 px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/25 transition-all hover:scale-[1.02]"
+              >
+                Buka Admin Command Center (Port 3001)
+                <ArrowRight size={16} />
+              </a>
+            </div>
+          </div>
         )}
         {user?.role === 'officer' && (
           <OfficerView reports={reports} onRefresh={fetchData} />
