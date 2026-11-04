@@ -196,7 +196,7 @@ const MapLegend: React.FC = () => {
 // ─── Main Component ─────────────────────────────────────────────────────────
 interface InteractiveMapProps {
   reports: Report[];
-  selectedReport?: Report | null;
+  targetLocation?: { lat: number; lng: number; zoom?: number } | null;
   onSelectReport?: (report: Report) => void;
   pickerMode?: boolean;
   selectedCoord?: { lat: number; lng: number } | null;
@@ -209,7 +209,7 @@ interface InteractiveMapProps {
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   reports,
-  selectedReport,
+  targetLocation,
   onSelectReport,
   pickerMode = false,
   selectedCoord,
@@ -254,13 +254,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   }, [initialCenter]);
 
-  // Terbang langsung ke koordinat laporan saat dipilih dari sidebar
+  // Respon trigger terbang ke lokasi spesifik (misal dari kartu laporan yang diklik)
   useEffect(() => {
-    if (selectedReport?.location?.coordinates) {
-      const [lng, lat] = selectedReport.location.coordinates;
-      setFlyTarget({ lat, lng, zoom: 17 });
+    if (targetLocation) {
+      setFlyTarget({ lat: targetLocation.lat, lng: targetLocation.lng, zoom: targetLocation.zoom || 17 });
     }
-  }, [selectedReport]);
+  }, [targetLocation]);
 
   // Otomatis deteksi orientasi / kompas perangkat (Device Orientation / Compass)
   useEffect(() => {
@@ -576,21 +575,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {reports.map((report) => {
           if (!report.location?.coordinates) return null;
           const [lng, lat] = report.location.coordinates;
-          const isSelected = selectedReport?.id === report.id;
 
           return (
             <Marker
               key={report.id}
               position={[lat, lng]}
               icon={createCustomIcon(report.status)}
-              ref={(ref) => {
-                if (ref && isSelected) {
-                  // Beri jeda halus setelah kamera terbang sampai ke tujuan baru buka popup
-                  setTimeout(() => {
-                    ref.openPopup();
-                  }, 1200);
-                }
-              }}
               eventHandlers={{
                 click: () => {
                   if (onSelectReport) onSelectReport(report);

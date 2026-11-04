@@ -5,3 +5,4 @@ site-packages-path = ["./analytics/.venv/Lib/site-packages"]
 
 [errors]
 missing-import = "ignore"
+

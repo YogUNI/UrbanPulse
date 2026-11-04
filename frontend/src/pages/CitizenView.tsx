@@ -51,7 +51,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   // Map / report creation
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCoord, setSelectedCoord] = useState<{ lat: number; lng: number } | null>(null);
-  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [mapTargetLocation, setMapTargetLocation] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
   const [pickerMode, setPickerMode] = useState(false);
 
   // Sidebar
@@ -169,19 +169,18 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
 
   // ─── Report Card Renderer ────────────────────────────────────────────────
   const renderCard = (report: Report, showActions: boolean) => {
-    const isSelected = selectedReport?.id === report.id;
     return (
       <div
         key={report.id}
         onClick={() => {
-          setSelectedReport(report);
-          showToast(`🎯 Menuju lokasi: ${report.title}`, 'info');
+          if (report.location?.coordinates) {
+            const [lng, lat] = report.location.coordinates;
+            // Kirim koordinat tujuan sekali saja untuk animasi terbang
+            setMapTargetLocation({ lat, lng, zoom: 17 });
+            showToast(`🎯 Menuju lokasi: ${report.title}`, 'info');
+          }
         }}
-        className={`p-3.5 rounded-2xl border transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md cursor-pointer ${
-          isSelected
-            ? 'border-sky-400 bg-sky-950/50 shadow-sky-500/25 ring-2 ring-sky-500/30'
-            : 'border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 hover:shadow-sky-500/10'
-        }`}
+        className="p-3.5 rounded-2xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md hover:shadow-sky-500/10 cursor-pointer"
       >
         {/* Top: Category badge + Status badge */}
         <div className="flex items-center justify-between gap-1 flex-wrap">
@@ -377,8 +376,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         <div className="absolute inset-0 z-10">
           <InteractiveMap
             reports={filteredReports}
-            selectedReport={selectedReport}
-            onSelectReport={(rep) => setSelectedReport(rep)}
+            targetLocation={mapTargetLocation}
             pickerMode={pickerMode}
             selectedCoord={selectedCoord}
             onCoordSelect={handleCoordSelect}
