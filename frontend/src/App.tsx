@@ -145,14 +145,6 @@ export function App() {
             <Info size={14} className="text-sky-400" /> Tentang Sistem
           </button>
 
-          <button
-            onClick={fetchData}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl transition cursor-pointer border border-transparent hover:border-slate-800"
-            title="Segarkan Data"
-          >
-            <RefreshCw size={16} className={refreshing ? 'animate-spin text-sky-400' : ''} />
-          </button>
-
           {/* In-App Notifications Bell */}
           <NotificationBell />
 
