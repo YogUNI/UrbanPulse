@@ -17,9 +17,24 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('urbanpulse_token'));
-  const [loading, setLoading] = useState<boolean>(true);
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('urbanpulse_token'));
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem('urbanpulse_user');
+    if (savedUser) {
+      try {
+        return JSON.parse(savedUser);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+  // Jika ada token dan data user tersimpan di local cache, loading tidak perlu memblokir
+  const [loading, setLoading] = useState<boolean>(() => {
+    const existingToken = localStorage.getItem('urbanpulse_token');
+    const existingUser = localStorage.getItem('urbanpulse_user');
+    return !!(existingToken && !existingUser);
+  });
 
   // Fungsi internal login by role
   const performLogin = async (role: UserRole) => {
@@ -32,6 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data.success) {
         const { accessToken, user: loggedUser } = res.data.data;
         localStorage.setItem('urbanpulse_token', accessToken);
+        localStorage.setItem('urbanpulse_user', JSON.stringify(loggedUser));
         setToken(accessToken);
         setUser(loggedUser);
       }
@@ -48,18 +64,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const res = await api.get('/auth/me');
           if (res.data.success) {
             setUser(res.data.data);
+            localStorage.setItem('urbanpulse_user', JSON.stringify(res.data.data));
             setLoading(false);
             return;
           }
-        } catch (err) {
-          console.warn('Session expired or invalid token');
-          localStorage.removeItem('urbanpulse_token');
-          setToken(null);
-          setUser(null);
+        } catch (err: any) {
+          // Hanya hapus sesi jika memang statusnya 401 (token expired/invalid)
+          if (err.response?.status === 401) {
+            console.warn('Session expired or invalid token');
+            localStorage.removeItem('urbanpulse_token');
+            localStorage.removeItem('urbanpulse_user');
+            setToken(null);
+            setUser(null);
+          } else {
+            console.warn('Network issue during session validation, retaining local cache:', err.message);
+          }
         }
       }
 
-      // Jangan pernah auto login sebagai role lain
       setLoading(false);
     };
 
@@ -74,18 +96,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setAuthData = (newToken: string, newUser: User) => {
     localStorage.setItem('urbanpulse_token', newToken);
+    localStorage.setItem('urbanpulse_user', JSON.stringify(newUser));
     setToken(newToken);
     setUser(newUser);
   };
 
   const logout = () => {
     localStorage.removeItem('urbanpulse_token');
+    localStorage.removeItem('urbanpulse_user');
     setToken(null);
     setUser(null);
   };
 
   const updateUser = (updatedUser: Partial<User>) => {
-    setUser((prev) => (prev ? { ...prev, ...updatedUser } : null));
+    setUser((prev) => {
+      if (!prev) return null;
+      const merged = { ...prev, ...updatedUser };
+      localStorage.setItem('urbanpulse_user', JSON.stringify(merged));
+      return merged;
+    });
   };
 
   return (

@@ -48,7 +48,7 @@ export function CinematicHeroGlobe() {
   const globeRef = useRef<any>(null);
   const [activeCity, setActiveCity] = useState<FocusCity>(INDO_CITIES[0]);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [isDayMode, setIsDayMode] = useState(true); // Default: Vibrant Blue Marble!
+  const [isDayMode, setIsDayMode] = useState(true);
 
   // Camera close up to specific city
   const flyToCity = useCallback((city: FocusCity) => {
@@ -57,12 +57,19 @@ export function CinematicHeroGlobe() {
     if (!globe) return;
 
     setIsTransitioning(true);
-    globe.controls().autoRotate = city.id === 'all';
-
-    globe.pointOfView(
-      { lat: city.lat, lng: city.lng, altitude: city.altitude },
-      1200
-    );
+    try {
+      if (globe.controls?.()) {
+        globe.controls().autoRotate = city.id === 'all';
+      }
+      if (typeof globe.pointOfView === 'function') {
+        globe.pointOfView(
+          { lat: city.lat, lng: city.lng, altitude: city.altitude },
+          1200
+        );
+      }
+    } catch (e) {
+      console.warn('flyToCity error:', e);
+    }
 
     setTimeout(() => {
       setIsTransitioning(false);
@@ -75,81 +82,107 @@ export function CinematicHeroGlobe() {
     setIsDayMode(next);
     const globe = globeRef.current;
     if (!globe) return;
-    globe.globeImageUrl(next ? '/textures/earth-blue-marble.jpg' : '/textures/earth-night.jpg');
+    try {
+      if (typeof globe.globeImageUrl === 'function') {
+        globe.globeImageUrl(next ? '/textures/earth-blue-marble.jpg' : '/textures/earth-night.jpg');
+      }
+    } catch (e) {
+      console.warn('toggleLightingMode error:', e);
+    }
   };
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const GlobeConstructor = GlobeLib as any;
-    const globe = GlobeConstructor()(el)
-      .globeImageUrl('/textures/earth-blue-marble.jpg') // Vibrant, visible Blue Planet Earth!
-      .bumpImageUrl('/textures/earth-topology.png')
-      .backgroundImageUrl('/textures/night-sky.png') // Deep space starry background!
-      .atmosphereColor('#38bdf8')
-      .atmosphereAltitude(0.28)
-      // Arcs
-      .arcsData(CITY_ARCS)
-      .arcColor('color')
-      .arcAltitude(0.25)
-      .arcStroke(0.6)
-      .arcDashLength(0.4)
-      .arcDashGap(0.25)
-      .arcDashAnimateTime(1800)
-      // Rings
-      .ringsData(CITY_RINGS)
-      .ringColor(() => '#38bdf8')
-      .ringMaxRadius('maxR')
-      .ringPropagationSpeed('propagationSpeed')
-      .ringRepeatPeriod('repeatPeriod')
-      .width(el.clientWidth)
-      .height(el.clientHeight);
+    let globe: any;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const GlobeConstructor = (typeof GlobeLib === 'function' ? GlobeLib : (GlobeLib as any)?.default || GlobeLib);
+      try {
+        globe = GlobeConstructor()(el);
+      } catch {
+        globe = new (GlobeConstructor as any)(el);
+      }
 
-    // 120 FPS WebGL Performance Settings (Balanced pixel ratio eliminates GPU thermal & frame drops)
-    const renderer = globe.renderer();
-    if (renderer) {
-      renderer.powerPreference = 'high-performance';
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      globe
+        .globeImageUrl('/textures/earth-blue-marble.jpg')
+        .bumpImageUrl('/textures/earth-topology.png')
+        .backgroundImageUrl('/textures/night-sky.png')
+        .atmosphereColor('#38bdf8')
+        .atmosphereAltitude(0.28)
+        .arcsData(CITY_ARCS)
+        .arcColor('color')
+        .arcAltitude(0.25)
+        .arcStroke(0.6)
+        .arcDashLength(0.4)
+        .arcDashGap(0.25)
+        .arcDashAnimateTime(1800)
+        .ringsData(CITY_RINGS)
+        .ringColor(() => '#38bdf8')
+        .ringMaxRadius('maxR')
+        .ringPropagationSpeed('propagationSpeed')
+        .ringRepeatPeriod('repeatPeriod')
+        .width(el.clientWidth || 600)
+        .height(el.clientHeight || 600);
+
+      const renderer = globe.renderer?.();
+      if (renderer) {
+        renderer.powerPreference = 'high-performance';
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      }
+
+      const scene = globe.scene?.();
+      if (scene) {
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.8);
+        sunLight.position.set(160, 100, 160);
+        scene.add(sunLight);
+      }
+
+      if (globe.controls?.()) {
+        globe.controls().autoRotate = true;
+        globe.controls().autoRotateSpeed = 0.5;
+        globe.controls().enableZoom = false;
+        globe.controls().enablePan = false;
+      }
+
+      if (typeof globe.pointOfView === 'function') {
+        globe.pointOfView({ lat: -1.5, lng: 118.0, altitude: 2.15 }, 0);
+      }
+      globeRef.current = globe;
+    } catch (err) {
+      console.warn('CinematicHeroGlobe WebGL init error, continuing cleanly:', err);
+      return;
     }
-
-    // Add vibrant directional & ambient lighting in Three.js so the Earth is brightly illuminated!
-    const scene = globe.scene();
-    if (scene) {
-      const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
-      scene.add(ambientLight);
-
-      const sunLight = new THREE.DirectionalLight(0xffffff, 1.8);
-      sunLight.position.set(160, 100, 160);
-      scene.add(sunLight);
-    }
-
-    globe.controls().autoRotate = true;
-    globe.controls().autoRotateSpeed = 0.5;
-    globe.controls().enableZoom = false;
-    globe.controls().enablePan = false;
-
-    // Initial Overview Position (Focus on Indonesia Nusantara)
-    globe.pointOfView({ lat: -1.5, lng: 118.0, altitude: 2.15 }, 0);
-    globeRef.current = globe;
 
     const ro = new ResizeObserver(() => {
-      globe.width(el.clientWidth).height(el.clientHeight);
+      if (globeRef.current && el) {
+        try {
+          globeRef.current.width(el.clientWidth).height(el.clientHeight);
+        } catch {
+          // ignore resize errors
+        }
+      }
     });
     ro.observe(el);
 
-    // Pause WebGL animations when hero is scrolled out of viewport to preserve 120 FPS
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!globeRef.current) return;
         const g = globeRef.current;
-        if (entry.isIntersecting) {
-          if (typeof g.resumeAnimation === 'function') g.resumeAnimation();
-          if (g.controls()) g.controls().autoRotate = true;
-        } else {
-          if (typeof g.pauseAnimation === 'function') g.pauseAnimation();
-          if (g.controls()) g.controls().autoRotate = false;
+        try {
+          if (entry.isIntersecting) {
+            if (typeof g.resumeAnimation === 'function') g.resumeAnimation();
+            if (g.controls?.()) g.controls().autoRotate = true;
+          } else {
+            if (typeof g.pauseAnimation === 'function') g.pauseAnimation();
+            if (g.controls?.()) g.controls().autoRotate = false;
+          }
+        } catch {
+          // ignore
         }
       },
       { threshold: 0.05 }
@@ -160,11 +193,11 @@ export function CinematicHeroGlobe() {
       ro.disconnect();
       io.disconnect();
       try {
-        globe._destructor?.();
+        globe?._destructor?.();
       } catch {
         // cleanup safe
       }
-      el.innerHTML = '';
+      if (el) el.innerHTML = '';
     };
   }, []);
 
@@ -246,3 +279,4 @@ export function CinematicHeroGlobe() {
     </div>
   );
 }
+export default CinematicHeroGlobe;

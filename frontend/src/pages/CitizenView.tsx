@@ -8,9 +8,11 @@ import {
   PlusCircle, MapPin, ListFilter, Sparkles, History,
   ChevronLeft, ChevronRight, FileText, User2,
   Trash2, Pencil, ThumbsUp, X, MessageSquare,
+  LogIn, UserPlus, ShieldAlert,
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 // ─── Status helpers ─────────────────────────────────────────────────────────
 const STATUS_LABEL: Record<string, string> = {
@@ -36,6 +38,7 @@ interface CitizenViewProps {
   reports: Report[];
   categories: Category[];
   onRefresh: () => void;
+  onRequireLogin?: (tab?: 'login' | 'register') => void;
 }
 
 interface EditData {
@@ -45,12 +48,18 @@ interface EditData {
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
-export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, onRefresh }) => {
+export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, onRefresh, onRequireLogin }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
+
+  // Auth gate modal for guest/public mode
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authModalReason, setAuthModalReason] = useState<'create_report' | 'my_reports'>('create_report');
 
   // Map / report creation
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCoord, setSelectedCoord] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapTargetLocation, setMapTargetLocation] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
   const [pickerMode, setPickerMode] = useState(false);
 
   // Sidebar
@@ -100,9 +109,24 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
   }, [sidebarTab, fetchMyReports]);
 
   // ─── Picker mode ────────────────────────────────────────────────────────
-  const handleStartReport = () => setPickerMode(true);
+  const handleStartReport = () => {
+    if (!user) {
+      showToast('Anda belum login. Silakan login atau buat akun terlebih dahulu untuk membuat laporan.', 'error');
+      setAuthModalReason('create_report');
+      setShowAuthModal(true);
+      return;
+    }
+    setPickerMode(true);
+  };
 
   const handleCoordSelect = (coord: { lat: number; lng: number }) => {
+    if (!user) {
+      showToast('Anda belum login. Silakan login atau buat akun terlebih dahulu untuk membuat laporan.', 'error');
+      setPickerMode(false);
+      setAuthModalReason('create_report');
+      setShowAuthModal(true);
+      return;
+    }
     setSelectedCoord(coord);
     setPickerMode(false);
     setIsModalOpen(true);
@@ -167,70 +191,83 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
     : reports;
 
   // ─── Report Card Renderer ────────────────────────────────────────────────
-  const renderCard = (report: Report, showActions: boolean) => (
-    <div
-      key={report.id}
-      className="p-3.5 rounded-2xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md hover:shadow-sky-500/10"
-    >
-      {/* Top: Category badge + Status badge */}
-      <div className="flex items-center justify-between gap-1 flex-wrap">
-        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60">
-          {report.category_name}
-        </span>
-        <span className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-800 text-slate-400'}`}>
-          {STATUS_LABEL[report.status] || report.status}
-        </span>
-      </div>
+  const renderCard = (report: Report, showActions: boolean) => {
+    return (
+      <div
+        key={report.id}
+        onClick={() => {
+          if (report.location?.coordinates) {
+            const [lng, lat] = report.location.coordinates;
+            // Kirim koordinat tujuan sekali saja untuk animasi terbang
+            setMapTargetLocation({ lat, lng, zoom: 17 });
+            showToast(`🎯 Menuju lokasi: ${report.title}`, 'info');
+          }
+        }}
+        className="p-3.5 rounded-2xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/95 hover:border-sky-500/40 transition-all duration-200 space-y-2.5 group backdrop-blur-md shadow-md hover:shadow-sky-500/10 cursor-pointer"
+      >
+        {/* Top: Category badge + Status badge */}
+        <div className="flex items-center justify-between gap-1 flex-wrap">
+          <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60">
+            {report.category_name}
+          </span>
+          <span className={`text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full ${STATUS_BADGE[report.status] || 'bg-slate-800 text-slate-400'}`}>
+            {STATUS_LABEL[report.status] || report.status}
+          </span>
+        </div>
 
-      {/* Title + Description */}
-      <h4 className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors line-clamp-1">{report.title}</h4>
-      <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{report.description}</p>
+        {/* Title + Description */}
+        <h4 className="text-xs font-bold text-white group-hover:text-sky-300 transition-colors line-clamp-1">{report.title}</h4>
+        <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{report.description}</p>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]">
-        <span className="flex items-center gap-1 text-sky-400 font-bold">
-          <ThumbsUp size={11} /> {report.confirmation_count}
-        </span>
-        <div className="flex items-center gap-1">
-          {/* Edit/Delete: only for pending reports in "mine" tab */}
-          {showActions && report.status === 'pending' && (
-            <>
-              <button
-                onClick={() => openEdit(report)}
-                className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-950/40 rounded-lg cursor-pointer transition"
-                title="Edit Laporan"
-              >
-                <Pencil size={13} />
-              </button>
-              <button
-                onClick={() => setDeleteModal({ open: true, reportId: report.id, title: report.title })}
-                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg cursor-pointer transition"
-                title="Hapus Laporan"
-              >
-                <Trash2 size={13} />
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => {
-              setDiscussionReport(report);
-              setIsDiscussionOpen(true);
-            }}
-            className="flex items-center gap-1 text-slate-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
-            title="Diskusi Komunitas"
-          >
-            <MessageSquare size={12} /> Diskusi
-          </button>
-          <button
-            onClick={() => viewAuditTrail(report)}
-            className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
-          >
-            <History size={12} /> Riwayat
-          </button>
+        {/* Footer */}
+        <div
+          className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="flex items-center gap-1 text-sky-400 font-bold">
+            <ThumbsUp size={11} /> {report.confirmation_count}
+          </span>
+          <div className="flex items-center gap-1">
+            {/* Edit/Delete: only for pending reports in "mine" tab */}
+            {showActions && report.status === 'pending' && (
+              <>
+                <button
+                  onClick={() => openEdit(report)}
+                  className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-950/40 rounded-lg cursor-pointer transition"
+                  title="Edit Laporan"
+                >
+                  <Pencil size={13} />
+                </button>
+                <button
+                  onClick={() => setDeleteModal({ open: true, reportId: report.id, title: report.title })}
+                  className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg cursor-pointer transition"
+                  title="Hapus Laporan"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => {
+                setDiscussionReport(report);
+                setIsDiscussionOpen(true);
+              }}
+              className="flex items-center gap-1 text-slate-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
+              title="Diskusi Komunitas"
+            >
+              <MessageSquare size={12} /> Diskusi
+            </button>
+            <button
+              onClick={() => viewAuditTrail(report)}
+              className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold hover:underline cursor-pointer px-1 py-1"
+            >
+              <History size={12} /> Riwayat
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
@@ -270,7 +307,15 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
                 <MapPin size={12} /> Semua
               </button>
               <button
-                onClick={() => setSidebarTab('mine')}
+                onClick={() => {
+                  if (!user) {
+                    showToast('Silakan login terlebih dahulu untuk melihat laporan Anda.', 'info');
+                    setAuthModalReason('my_reports');
+                    setShowAuthModal(true);
+                    return;
+                  }
+                  setSidebarTab('mine');
+                }}
                 className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   sidebarTab === 'mine'
                     ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-xs'
@@ -362,6 +407,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
         <div className="absolute inset-0 z-10">
           <InteractiveMap
             reports={filteredReports}
+            targetLocation={mapTargetLocation}
             pickerMode={pickerMode}
             selectedCoord={selectedCoord}
             onCoordSelect={handleCoordSelect}
@@ -512,6 +558,74 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
           setDiscussionReport(null);
         }}
       />
+
+      {/* ── Guest Auth Required Modal ── */}
+      {showAuthModal && (
+        <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 text-white max-w-md w-full rounded-3xl p-6 sm:p-7 shadow-2xl relative space-y-5">
+            {/* Ambient Top Glow */}
+            <div className="absolute -top-16 -right-16 w-36 h-36 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
+
+            <div className="flex items-start justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
+                <ShieldAlert size={24} />
+              </div>
+              <button
+                onClick={() => setShowAuthModal(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-white tracking-tight">
+                {authModalReason === 'create_report' ? 'Login untuk Membuat Laporan' : 'Login untuk Melihat Laporan Anda'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {authModalReason === 'create_report'
+                  ? 'Anda sedang berada dalam Mode Publik (Jelajahi Peta). Untuk menjaga keaslian dan akuntabilitas tindak lanjut dinas, silakan masuk atau daftar akun warga terlebih dahulu.'
+                  : 'Riwayat laporan tersimpan aman di akun Anda. Silakan masuk untuk melihat tiket dan memantau status pengerjaan dinas.'}
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthModal(false);
+                  if (onRequireLogin) onRequireLogin('login');
+                }}
+                className="w-full py-3 px-4 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm rounded-xl transition shadow-lg shadow-sky-500/25 cursor-pointer flex items-center justify-center gap-2"
+              >
+                <LogIn size={15} />
+                <span>Masuk ke Akun Anda</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthModal(false);
+                  if (onRequireLogin) onRequireLogin('register');
+                }}
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-500 text-slate-200 hover:text-white font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <UserPlus size={15} className="text-sky-400" />
+                <span>Daftar Akun Warga Baru</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="w-full py-2 text-center text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+              >
+                Tetap Jelajahi Peta (Mode Tamu)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -3,7 +3,7 @@ import os
 # Database Connection (Supabase PostgreSQL / PostGIS)
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", 
-    "postgresql://postgres:UrbanPulse_%40htuSCjOK_988@db.pflwyrickprreawwftmr.supabase.co:5432/postgres"
+    "postgresql://postgres.uojfyxhdzfxhnzrjgvnu:Canny1224..@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
 )
 
 # Spatial Parameters

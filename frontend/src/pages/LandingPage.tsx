@@ -6,13 +6,12 @@ import { CitizenBeforeAfter } from '../components/landing/CitizenBeforeAfter';
 import { InteractiveReportDemo } from '../components/landing/InteractiveReportDemo';
 import { CitizenTestimonials } from '../components/landing/CitizenTestimonials';
 import { DeduplicationSimulator } from '../components/DeduplicationSimulator';
-import { LiveTicketTracker } from '../components/landing/LiveTicketTracker';
 import { LiveImpactStats } from '../components/landing/LiveImpactStats';
-import { DevTeamSection } from '../components/landing/DevTeamSection';
 import {
   MapPin, Camera, CheckCircle2, Shield,
   ArrowRight, LogIn, UserPlus, Sparkles,
-  ChevronDown, HelpCircle, Eye, Activity
+  ChevronDown, HelpCircle, Eye, Activity,
+  Zap, Layers, Cpu, Smartphone, Navigation
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -23,12 +22,10 @@ interface LandingPageProps {
 
 const NAV_LINKS = [
   { id: 'alur', label: 'Cara Lapor' },
-  { id: 'lacak-tiket', label: 'Lacak Tiket' },
   { id: 'simulator-lapor', label: 'Simulasi Lapor' },
   { id: 'komparasi', label: 'Hasil Nyata' },
-  { id: 'simulasi-dedup', label: 'Teknologi 50m' },
+  { id: 'teknologi', label: 'Teknologi Kami' },
   { id: 'testimoni', label: 'Suara Warga' },
-  { id: 'tim', label: 'Pengembang' },
   { id: 'faq', label: 'FAQ' },
 ];
 
@@ -328,7 +325,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           {/* Main Title */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]">
-            Temukan Masalah di Jalan?
+            Menemukan Masalah
+            <br />
+            <span className="whitespace-nowrap">di Jalan?</span>
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
               Foto. Laporkan. Selesai.
@@ -337,7 +336,7 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
 
           <p className="max-w-2xl text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] bg-slate-950/40 px-4 py-2 rounded-2xl border border-slate-800/40 backdrop-blur-sm">
             Bukan sekadar formulir aduan biasa. UrbanPulse menghubungkan suaramu langsung ke dinas terkait
-            dengan akurasi GPS presisi, visualisasi peta 3D 120 FPS, dan pemantauan perbaikan transparan hingga tuntas.
+            dengan akurasi GPS presisi, navigasi peta interaktif cepat, dan pemantauan perbaikan transparan hingga tuntas.
           </p>
 
           {/* Main Action Buttons */}
@@ -446,13 +445,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION: LIVE TICKET TRACKER (Cek Status Tanpa Login)
-      ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="lacak-tiket" className="py-24 px-4 sm:px-6 border-t border-slate-900">
-        <LiveTicketTracker />
-      </RevealSection>
-
-      {/* ══════════════════════════════════════════════════════════════
           SECTION 3: INTERACTIVE REPORT PHONE DEMO
       ══════════════════════════════════════════════════════════════ */}
       <RevealSection id="simulator-lapor" className="py-24 px-4 sm:px-6 border-t border-slate-900">
@@ -506,37 +498,134 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
           <div className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest mb-2">
             BUKTI AKUNTABILITAS PUBLIK
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
+          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Bukan Sekadar Janji.<br />
             <span className="text-emerald-400">Lihat Hasil Perbaikan Nyata.</span>
           </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Setiap pengerjaan oleh petugas lapangan wajib mengunggah foto komparasi sebelum dan sesudah. Warga dapat menggeser slider di bawah untuk memverifikasi hasilnya tanpa saling tumpang tindih.
-          </p>
         </div>
 
         <CitizenBeforeAfter />
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION 5: SIMULASI POSTGIS 50M DEDUPLIKASI
+          SECTION 5: ARSITEKTUR & TEKNOLOGI UNGGULAN
       ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="simulasi-dedup" className="py-24 px-4 sm:px-6 border-t border-slate-900">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
-              KENAPA LAPORANMU TIDAK AKAN JADI SPAM?
+      <RevealSection id="teknologi" className="py-24 px-4 sm:px-6 border-t border-slate-900 bg-slate-950/50 relative overflow-hidden">
+        {/* Ambient Glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-sky-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-6xl mx-auto relative z-10 space-y-16">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 text-xs font-mono font-bold tracking-widest uppercase mb-3">
+              <Zap size={13} className="text-cyan-400" />
+              <span>TEKNOLOGI UNGGULAN URBANPULSE</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-              Deduplikasi Cerdas 50 Meter
+            <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight mb-4 tracking-tight">
+              Kecerdasan Spasial &amp; AI,<br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
+                Solusi Cepat untuk Masalah Kota.
+              </span>
             </h2>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Jika 10 orang melaporkan lubang yang sama di jalan mereka, sistem PostGIS UrbanPulse otomatis
-              menggabungkannya dalam radius 50m. Suara kalian tidak terpecah, tapi justru memperkuat prioritas penanganan dinas!
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Bukan sekadar formulir aduan biasa. UrbanPulse mengintegrasikan komputasi geospasial PostGIS, machine learning clustering DBSCAN, kompresi on-device, dan sinkronisasi GIS real-time untuk menjamin laporan warga direspon dengan efisiensi maksimal.
             </p>
           </div>
 
-          <DeduplicationSimulator />
+          {/* 4 Flagship Technology Showcase Cards */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                icon: Layers,
+                tag: 'POSTGIS GEODETIC',
+                badge: '< 15ms Query',
+                color: 'text-sky-400',
+                bg: 'bg-sky-500/10 border-sky-500/20',
+                title: 'Deduplikasi 50m Cerdas',
+                desc: 'Menggunakan fungsi ST_DWithin geografi untuk mendeteksi laporan ganda dalam radius 50m. Suara warga disatukan memperkuat prioritas tiket dinas tanpa spam.',
+              },
+              {
+                icon: Cpu,
+                tag: 'MACHINE LEARNING',
+                badge: 'DBSCAN AI',
+                color: 'text-cyan-400',
+                bg: 'bg-cyan-500/10 border-cyan-500/20',
+                title: 'Analisis Hotspot Klaster',
+                desc: 'Model analitik spasial Python mengelompokkan pola sebaran kerusakan kota otomatis, memetakan zona merah risiko untuk prioritas intervensi dinas.',
+              },
+              {
+                icon: Smartphone,
+                tag: 'EDGE COMPUTING',
+                badge: '85% Hemat Kuota',
+                color: 'text-emerald-400',
+                bg: 'bg-emerald-500/10 border-emerald-500/20',
+                title: 'Kompresi & GPS Anti-Fraud',
+                desc: 'Foto keluhan dikompresi instan di peramban sebelum diunggah, disertai penguncian timestamp dan koordinat GPS otentik untuk mencegah manipulasi data.',
+              },
+              {
+                icon: Navigation,
+                tag: 'REAL-TIME GIS',
+                badge: 'Sensor Kompas',
+                color: 'text-amber-400',
+                bg: 'bg-amber-500/10 border-amber-500/20',
+                title: 'Navigasi Peta Interaktif',
+                desc: 'Peta responsif dengan dukungan sensor arah mata angin (compass gyro), perpindahan peta jalan/satelit kilat, serta rute tindak lanjut petugas di lapangan.',
+              },
+            ].map((tech, idx) => {
+              const Icon = tech.icon;
+              return (
+                <div
+                  key={idx}
+                  className="p-6 rounded-3xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 hover:bg-slate-900/80 transition-all duration-300 flex flex-col justify-between group shadow-xl"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className={`w-12 h-12 rounded-2xl ${tech.bg} border flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                        <Icon size={22} className={tech.color} />
+                      </div>
+                      <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60">
+                        {tech.badge}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className={`text-[10px] font-mono font-bold ${tech.color} uppercase tracking-wider`}>
+                        {tech.tag}
+                      </span>
+                      <h3 className="text-lg font-bold text-white mt-1 mb-2">
+                        {tech.title}
+                      </h3>
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        {tech.desc}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Interactive Simulation Sandbox Frame */}
+          <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+            <div className="mb-6 pb-6 border-b border-slate-800">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
+                  <span className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider">
+                    SIMULASI INTERAKTIF LANGSUNG
+                  </span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-white">
+                  Uji Coba Algoritma Deduplikasi 50 Meter
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+                  Klik titik mana pun pada peta untuk membuat laporan pertama. Lalu klik titik kedua di dekatnya (dalam radius 50m) untuk melihat bagaimana sistem otomatis menggabungkannya menjadi 1 tiket kerja terpadu.
+                </p>
+              </div>
+            </div>
+
+            <DeduplicationSimulator />
+          </div>
         </div>
       </RevealSection>
 
@@ -562,16 +651,9 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
       </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
-          SECTION 7: TIM PENGEMBANG RESMI URBANPULSE
+          SECTION 7: TANYA JAWAB WARGA (FAQ)
       ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="tim" className="py-24 px-4 sm:px-6 bg-slate-950/60 border-t border-slate-900">
-        <DevTeamSection />
-      </RevealSection>
-
-      {/* ══════════════════════════════════════════════════════════════
-          SECTION 8: TANYA JAWAB WARGA (FAQ)
-      ══════════════════════════════════════════════════════════════ */}
-      <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900">
+      <RevealSection id="faq" className="py-24 px-4 sm:px-6 border-t border-slate-900 bg-slate-950/40">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-14">
             <div className="text-xs font-mono font-bold text-sky-400 uppercase tracking-widest mb-2">
@@ -622,52 +704,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
         </div>
       </RevealSection>
 
-      {/* ══════════════════════════════════════════════════════════════
-          SECTION 8: GRAND FINALE CITIZEN CALL TO ACTION
-      ══════════════════════════════════════════════════════════════ */}
-      <RevealSection className="py-28 px-4 sm:px-6 relative overflow-hidden text-center border-t border-slate-900 bg-slate-950/80">
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_100%,rgba(14,165,233,0.18),transparent_70%)] pointer-events-none" />
-
-        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-          {/* Official Logo in CTA */}
-          <div className="flex justify-center">
-            <AppLogo size="xl" glow className="shadow-2xl shadow-sky-500/30" />
-          </div>
-
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-tight">
-            Suaramu, Kotamu.
-            <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
-              Wujudkan Kota yang Nyaman Bersama.
-            </span>
-          </h2>
-
-          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Daftar akun warga gratis sekarang dan jadilah bagian dari perubahan nyata tata kelola kota digital yang transparan, modern, dan responsif.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
-            <button
-              type="button"
-              onClick={onRegister}
-              className="px-8 py-4 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-sm rounded-2xl transition-all shadow-2xl shadow-sky-500/30 hover:scale-[1.03] cursor-pointer flex items-center gap-2"
-            >
-              <UserPlus size={16} />
-              Daftar Akun Warga Sekarang
-              <ArrowRight size={16} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onLogin('login')}
-              className="px-8 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-sm rounded-2xl border border-slate-700 transition cursor-pointer flex items-center gap-2"
-            >
-              <LogIn size={16} className="text-sky-400" />
-              Masuk ke Akun Anda
-            </button>
-          </div>
-        </div>
-      </RevealSection>
 
       {/* ══════════════════════════════════════════════════════════════
           FOOTER
@@ -678,19 +714,6 @@ export function LandingPage({ onEnterApp, onLogin, onRegister }: LandingPageProp
             <AppLogo size="sm" />
             <span className="font-bold text-slate-400">UrbanPulse</span>
             <span>— Platform Pelaporan &amp; Perbaikan Kota Partisipatif</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/YogUNI/UrbanPulse"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-300 transition"
-            >
-              GitHub Repository ★
-            </a>
-            <span>·</span>
-            <span className="text-emerald-400 font-mono">120 FPS WebGL Engine Verified</span>
           </div>
         </div>
       </footer>

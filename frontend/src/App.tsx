@@ -3,14 +3,14 @@ import { useAuth } from './context/AuthContext';
 import { LoginView } from './pages/LoginView';
 import { LandingPage } from './pages/LandingPage';
 import { CitizenView } from './pages/CitizenView';
-import { AdminView } from './pages/AdminView';
 import { OfficerView } from './pages/OfficerView';
+import { AdminView } from './pages/AdminView';
 import { AboutModal } from './components/AboutModal';
 import { ProfileModal } from './components/ProfileModal';
 import { AppLogo } from './components/AppLogo';
 import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
-import { LogOut, RefreshCw, Info, ArrowLeft, User } from 'lucide-react';
+import { LogOut, RefreshCw, Info, ArrowLeft, User, LogIn, UserPlus, Shield, ArrowRight } from 'lucide-react';
 
 import api from './services/api';
 
@@ -44,10 +44,10 @@ export function App() {
   };
 
   useEffect(() => {
-    if (user) {
+    if (user || showPublicMap) {
       fetchData();
     }
-  }, [user]);
+  }, [user, showPublicMap]);
 
 
   if (!user && !loading) {
@@ -64,19 +64,55 @@ export function App() {
     if (showPublicMap) {
       return (
         <div className="flex flex-col h-screen bg-[#020617] text-white">
-          <header className="h-12 bg-slate-950/90 border-b border-slate-800 px-4 flex items-center gap-3 z-20">
-            <button
-              onClick={() => setShowPublicMap(false)}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition cursor-pointer"
-            >
-              <ArrowLeft size={14} /> Kembali ke Beranda
-            </button>
-            <span className="text-[10px] font-mono text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full">
-              Mode Publik — Peta Partisipasi Warga
-            </span>
+          <header className="h-12 bg-slate-950/90 border-b border-slate-800 px-4 flex items-center justify-between gap-3 z-20">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowPublicMap(false)}
+                className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition cursor-pointer"
+              >
+                <ArrowLeft size={14} /> Kembali ke Beranda
+              </button>
+              <span className="text-[10px] font-mono text-sky-400 border border-sky-500/30 px-2.5 py-0.5 rounded-full bg-sky-500/10">
+                Mode Publik — Peta Partisipasi Warga
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setShowPublicMap(false);
+                  setLoginTab('login');
+                  setShowLogin(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-xs text-slate-200 hover:text-white font-bold transition cursor-pointer flex items-center gap-1.5"
+              >
+                <LogIn size={13} className="text-sky-400" />
+                <span>Masuk</span>
+              </button>
+              <button
+                onClick={() => {
+                  setShowPublicMap(false);
+                  setLoginTab('register');
+                  setShowLogin(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 text-xs text-white font-bold transition shadow-sm hover:scale-[1.02] cursor-pointer flex items-center gap-1.5"
+              >
+                <UserPlus size={13} />
+                <span>Daftar Akun</span>
+              </button>
+            </div>
           </header>
           <main className="flex-1 overflow-hidden">
-            <CitizenView reports={reports} categories={categories} onRefresh={fetchData} />
+            <CitizenView
+              reports={reports}
+              categories={categories}
+              onRefresh={fetchData}
+              onRequireLogin={(tab) => {
+                setShowPublicMap(false);
+                setLoginTab(tab || 'login');
+                setShowLogin(true);
+              }}
+            />
           </main>
         </div>
       );
@@ -143,14 +179,6 @@ export function App() {
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
           >
             <Info size={14} className="text-sky-400" /> Tentang Sistem
-          </button>
-
-          <button
-            onClick={fetchData}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl transition cursor-pointer border border-transparent hover:border-slate-800"
-            title="Segarkan Data"
-          >
-            <RefreshCw size={16} className={refreshing ? 'animate-spin text-sky-400' : ''} />
           </button>
 
           {/* In-App Notifications Bell */}
