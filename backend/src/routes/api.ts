@@ -6,6 +6,7 @@ import { UserController } from '../controllers/userController.js';
 import { AnalyticsController } from '../controllers/analyticsController.js';
 import { NotificationController } from '../controllers/notificationController.js';
 import { CommentController } from '../controllers/commentController.js';
+import { TestimonialController } from '../controllers/testimonialController.js';
 import { authenticateJwt, authorizeRoles } from '../middleware/auth.js';
 
 const router = Router();
@@ -84,5 +85,14 @@ router.get('/analytics/ai/heatmap', authenticateJwt, authorizeRoles('admin', 'of
 router.get('/notifications', authenticateJwt, NotificationController.getMyNotifications);
 router.patch('/notifications/:id/read', authenticateJwt, NotificationController.markAsRead);
 router.patch('/notifications/read-all', authenticateJwt, NotificationController.markAllAsRead);
+
+// ============================================================================
+// 8.7 TESTIMONIALS / SUARA WARGA ROUTES (Public + Admin CRUD)
+// ============================================================================
+router.get('/testimonials', TestimonialController.getPublic);
+router.get('/testimonials/all', authenticateJwt, authorizeRoles('admin'), TestimonialController.getAllAdmin);
+router.post('/testimonials', authenticateJwt, authorizeRoles('admin'), TestimonialController.create);
+router.patch('/testimonials/:id', authenticateJwt, authorizeRoles('admin'), TestimonialController.update);
+router.delete('/testimonials/:id', authenticateJwt, authorizeRoles('admin'), TestimonialController.remove);
 
 export default router;

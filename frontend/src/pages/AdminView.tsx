@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Report, Category } from '../types';
+import { Report, Category, Testimonial } from '../types';
 import {
   Shield, BarChart3, Users, Tag, CheckCircle, Zap, XCircle,
   Plus, Pencil, UserCog, Ban, UserCheck, User, Lock, Save,
   Clock, Activity, CheckCircle2, AlertCircle, Wrench, ExternalLink,
-  ChevronRight, Camera, Sparkles
+  ChevronRight, Camera, Sparkles, MessageSquareQuote, Star, Trash2,
+  Eye, EyeOff, MapPin
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -13,7 +14,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { RejectModal } from '../components/RejectModal';
 import { AdminAnalytics } from '../components/AdminAnalytics';
 
-type AdminTab = 'verify' | 'analytics' | 'users' | 'categories' | 'profile';
+type AdminTab = 'verify' | 'analytics' | 'users' | 'categories' | 'testimonials' | 'profile';
 
 interface AdminViewProps {
   reports: Report[];
@@ -64,7 +65,37 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   const [editingCat, setEditingCat] = useState<Category | null>(null);
   const [catLoading, setCatLoading] = useState(false);
 
+  // Testimonials (Suara Warga) management
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [testimonialsLoading, setTestimonialsLoading] = useState(false);
+  const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
+  const [testiName, setTestiName] = useState('');
+  const [testiCity, setTestiCity] = useState('');
+  const [testiRole, setTestiRole] = useState('');
+  const [testiReportType, setTestiReportType] = useState('');
+  const [testiComment, setTestiComment] = useState('');
+  const [testiRating, setTestiRating] = useState<number>(5);
+  const [testiResolvedTime, setTestiResolvedTime] = useState('');
+  const [testiActive, setTestiActive] = useState<boolean>(true);
+  const [testiSaving, setTestiSaving] = useState(false);
+  const [deleteTestiModal, setDeleteTestiModal] = useState<{ open: boolean; item: Testimonial | null }>({
+    open: false,
+    item: null,
+  });
+
   // ── Fetch admin data ──────────────────────────────────────────────────────
+  const fetchTestimonials = async () => {
+    setTestimonialsLoading(true);
+    try {
+      const res = await api.get('/testimonials/all');
+      if (res.data.success) setTestimonials(res.data.data);
+    } catch {
+      showToast('Gagal memuat daftar Suara Warga', 'error');
+    } finally {
+      setTestimonialsLoading(false);
+    }
+  };
+
   useEffect(() => {
     const fetchAdminData = async () => {
       try {
@@ -75,6 +106,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
       }
     };
     fetchAdminData();
+    fetchTestimonials();
   }, []);
 
   const fetchAllUsers = async () => {
@@ -235,17 +267,91 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
     }
   };
 
+  const resetTestimonialForm = () => {
+    setEditingTestimonial(null);
+    setTestiName('');
+    setTestiCity('');
+    setTestiRole('');
+    setTestiReportType('');
+    setTestiComment('');
+    setTestiRating(5);
+    setTestiResolvedTime('');
+    setTestiActive(true);
+  };
+
+  const handleSaveTestimonial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testiName.trim() || !testiCity.trim() || !testiRole.trim() || !testiReportType.trim() || !testiComment.trim() || !testiResolvedTime.trim()) {
+      showToast('Semua kolom Suara Warga wajib diisi', 'error');
+      return;
+    }
+
+    setTestiSaving(true);
+    try {
+      const payload = {
+        name: testiName.trim(),
+        city: testiCity.trim(),
+        role: testiRole.trim(),
+        report_type: testiReportType.trim(),
+        comment: testiComment.trim(),
+        rating: testiRating,
+        resolved_time: testiResolvedTime.trim(),
+        is_active: testiActive,
+      };
+
+      if (editingTestimonial) {
+        await api.patch(`/testimonials/${editingTestimonial.id}`, payload);
+        showToast('Suara Warga berhasil diperbarui & langsung tersinkron ke Landing Page!', 'success');
+      } else {
+        await api.post('/testimonials', payload);
+        showToast('Suara Warga baru berhasil ditambahkan & tampil di Landing Page!', 'success');
+      }
+      resetTestimonialForm();
+      await fetchTestimonials();
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal menyimpan Suara Warga', 'error');
+    } finally {
+      setTestiSaving(false);
+    }
+  };
+
+  const handleToggleTestimonial = async (item: Testimonial) => {
+    try {
+      await api.patch(`/testimonials/${item.id}`, { is_active: !item.is_active });
+      showToast(
+        !item.is_active ? 'Suara Warga ditampilkan di Landing Page.' : 'Suara Warga disembunyikan dari Landing Page.',
+        'info'
+      );
+      await fetchTestimonials();
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal mengubah status tampil', 'error');
+    }
+  };
+
+  const handleDeleteTestimonial = async (item: Testimonial) => {
+    try {
+      await api.delete(`/testimonials/${item.id}`);
+      showToast('Suara Warga berhasil dihapus.', 'info');
+      setDeleteTestiModal({ open: false, item: null });
+      if (editingTestimonial?.id === item.id) resetTestimonialForm();
+      await fetchTestimonials();
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal menghapus Suara Warga', 'error');
+    }
+  };
+
   // ── Computed ──────────────────────────────────────────────────────────────
   const pendingDecision = reports.filter(
     (r) => r.status === 'under_review' || r.status === 'pending'
   );
 
   const tabs: { id: AdminTab; label: string; Icon: React.ElementType; count?: number }[] = [
-    { id: 'verify',     label: 'Verifikasi & Disposisi', Icon: Shield,    count: pendingDecision.length },
-    { id: 'analytics',  label: 'Analitik Spasial',      Icon: BarChart3  },
-    { id: 'users',      label: 'Kelola Pengguna',        Icon: Users,     count: allUsers.length || undefined },
-    { id: 'categories', label: 'Kategori Fasilitas',     Icon: Tag,       count: categories.length },
-    { id: 'profile',    label: 'Profil Admin',           Icon: User       },
+    { id: 'verify',       label: 'Verifikasi & Disposisi', Icon: Shield,             count: pendingDecision.length },
+    { id: 'analytics',    label: 'Analitik Spasial',       Icon: BarChart3           },
+    { id: 'users',        label: 'Kelola Pengguna',        Icon: Users,              count: allUsers.length || undefined },
+    { id: 'categories',   label: 'Kategori Fasilitas',     Icon: Tag,                count: categories.length },
+    { id: 'testimonials', label: 'Suara Warga',            Icon: MessageSquareQuote, count: testimonials.length || undefined },
+    { id: 'profile',      label: 'Profil Admin',           Icon: User                },
   ];
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -791,6 +897,292 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
           </div>
         )}
 
+        {/* ════════ SUARA WARGA TAB ════════ */}
+        {activeTab === 'testimonials' && (
+          <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <MessageSquareQuote size={20} className="text-amber-400" />
+                  Manajemen Suara Warga (Landing Page)
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Tambah, sunting, atau atur testimoni pengalaman nyata warga yang tampil di bagian &quot;Suara Warga&quot; halaman utama Citizen.
+                </p>
+              </div>
+              <span className="px-3 py-1 bg-slate-900 border border-slate-700 text-slate-300 text-xs font-mono font-bold rounded-xl">
+                {testimonials.filter((t) => t.is_active).length} Aktif / {testimonials.length} Total
+              </span>
+            </div>
+
+            {/* Form Tambah / Edit Suara Warga */}
+            <form
+              onSubmit={handleSaveTestimonial}
+              className="bg-slate-900/60 rounded-3xl border border-slate-800/80 shadow-2xl p-6 space-y-4 backdrop-blur-xl"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  {editingTestimonial ? (
+                    <>
+                      <Pencil size={15} className="text-amber-400" />
+                      <span>
+                        Edit Suara Warga: <strong className="text-amber-300">{editingTestimonial.name}</strong>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={15} className="text-cyan-400" />
+                      <span>Tambah Suara Warga Baru</span>
+                    </>
+                  )}
+                </h4>
+                <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={testiActive}
+                    onChange={(e) => setTestiActive(e.target.checked)}
+                    className="rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-amber-500"
+                  />
+                  <span>Tampilkan di Landing Page</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Nama Warga
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={testiName}
+                    onChange={(e) => setTestiName(e.target.value)}
+                    placeholder="Contoh: Budi Santoso"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Kota
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={testiCity}
+                    onChange={(e) => setTestiCity(e.target.value)}
+                    placeholder="Contoh: Jakarta Barat"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Wilayah / Peran
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={testiRole}
+                    onChange={(e) => setTestiRole(e.target.value)}
+                    placeholder="Contoh: Warga Kebon Jeruk"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Jenis Kasus
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={testiReportType}
+                    onChange={(e) => setTestiReportType(e.target.value)}
+                    placeholder="Contoh: Jalan Rusak Berlubang"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Waktu Tuntas
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={testiResolvedTime}
+                    onChange={(e) => setTestiResolvedTime(e.target.value)}
+                    placeholder="Contoh: 18 Jam"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Rating (1–5)
+                  </label>
+                  <select
+                    value={testiRating}
+                    onChange={(e) => setTestiRating(Number(e.target.value))}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white focus:outline-none focus:border-amber-500 cursor-pointer"
+                  >
+                    {[5, 4, 3, 2, 1].map((r) => (
+                      <option key={r} value={r}>
+                        {'★'.repeat(r)} ({r} Bintang)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Komentar / Pengalaman Warga
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={testiComment}
+                  onChange={(e) => setTestiComment(e.target.value)}
+                  placeholder="Tuliskan kutipan pengalaman warga setelah masalah lingkungannya ditangani..."
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition resize-none leading-relaxed"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={testiSaving}
+                  className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-40 text-slate-950 text-xs font-black rounded-xl cursor-pointer transition flex items-center gap-1.5 shadow-lg shadow-amber-500/20"
+                >
+                  <Plus size={14} />
+                  <span>{testiSaving ? 'Menyimpan...' : editingTestimonial ? 'Simpan Perubahan' : 'Publikasikan Suara Warga'}</span>
+                </button>
+                {editingTestimonial && (
+                  <button
+                    type="button"
+                    onClick={resetTestimonialForm}
+                    className="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl cursor-pointer transition"
+                  >
+                    Batal Edit
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Daftar Suara Warga */}
+            <div className="bg-slate-900/60 rounded-3xl border border-slate-800/80 shadow-2xl backdrop-blur-xl overflow-hidden">
+              <div className="p-5 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/40">
+                <h4 className="font-bold text-white text-sm">Daftar Suara Warga Terdaftar</h4>
+                <span className="text-xs font-mono font-bold text-slate-400">{testimonials.length} Entri</span>
+              </div>
+
+              {testimonialsLoading ? (
+                <div className="p-12 text-center text-slate-400 text-xs font-mono flex items-center justify-center gap-2">
+                  <Activity size={16} className="animate-spin text-amber-400" />
+                  <span>Memuat Suara Warga...</span>
+                </div>
+              ) : testimonials.length === 0 ? (
+                <div className="p-12 text-center text-slate-400 text-xs">
+                  Belum ada data Suara Warga. Tambahkan lewat formulir di atas.
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-2 gap-4 p-5">
+                  {testimonials.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`p-5 rounded-2xl border transition flex flex-col justify-between gap-4 ${
+                        t.is_active
+                          ? 'bg-slate-950/70 border-slate-800 hover:border-sky-500/40'
+                          : 'bg-slate-950/30 border-slate-800/50 opacity-65'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center font-bold text-sky-300 text-xs">
+                              {t.name?.[0] || 'W'}
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-white flex items-center gap-1.5">
+                                <span>{t.name}</span>
+                                {!t.is_active && (
+                                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                                    TERSEMBUNYI
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                                <MapPin size={10} className="text-sky-400" />
+                                {t.city} · {t.role}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex text-amber-400 gap-0.5">
+                            {Array.from({ length: Math.min(5, Math.max(1, t.rating || 5)) }).map((_, i) => (
+                              <Star key={i} size={12} fill="currentColor" />
+                            ))}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-300 italic leading-relaxed">
+                          &quot;{t.comment}&quot;
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-[10px] font-mono">
+                          <span className="px-2 py-0.5 rounded bg-sky-950/60 text-sky-400 border border-sky-500/20">
+                            {t.report_type}
+                          </span>
+                          <span className="text-emerald-400">Tuntas {t.resolved_time}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTestimonial(t)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-sky-500/10 transition cursor-pointer"
+                            title={t.is_active ? 'Sembunyikan dari Landing Page' : 'Tampilkan di Landing Page'}
+                          >
+                            {t.is_active ? <Eye size={14} /> : <EyeOff size={14} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTestimonial(t);
+                              setTestiName(t.name);
+                              setTestiCity(t.city);
+                              setTestiRole(t.role);
+                              setTestiReportType(t.report_type);
+                              setTestiComment(t.comment);
+                              setTestiRating(t.rating);
+                              setTestiResolvedTime(t.resolved_time);
+                              setTestiActive(t.is_active);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-amber-500/10 transition cursor-pointer"
+                            title="Edit Suara Warga"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTestiModal({ open: true, item: t })}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                            title="Hapus Suara Warga"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* ════════ PROFIL ADMIN TAB ════════ */}
         {activeTab === 'profile' && (
           <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-300">
@@ -957,6 +1349,16 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
         confirmVariant={banModal.user?.is_banned ? 'primary' : 'danger'}
         onConfirm={() => banModal.user && handleToggleBanUser(banModal.user)}
         onCancel={() => setBanModal({ open: false, user: null })}
+      />
+
+      <ConfirmModal
+        isOpen={deleteTestiModal.open}
+        title="Hapus Suara Warga?"
+        message={`Apakah Anda yakin ingin menghapus testimoni dari "${deleteTestiModal.item?.name}"? Testimoni ini tidak akan tampil lagi di halaman utama Citizen.`}
+        confirmLabel="Ya, Hapus"
+        confirmVariant="danger"
+        onConfirm={() => deleteTestiModal.item && handleDeleteTestimonial(deleteTestiModal.item)}
+        onCancel={() => setDeleteTestiModal({ open: false, item: null })}
       />
     </div>
   );
