@@ -1,72 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Star, MapPin, CheckCircle2 } from 'lucide-react';
+import { Star, MapPin, CheckCircle2, MessageSquareQuote } from 'lucide-react';
 import api from '../../services/api';
 import { Testimonial } from '../../types';
 
-const FALLBACK_TESTIMONIALS: Testimonial[] = [
-  {
-    id: 'default-1',
-    name: 'Budi Santoso',
-    city: 'Jakarta Barat',
-    role: 'Warga Kebon Jeruk',
-    report_type: 'Jalan Rusak Berlubang',
-    comment:
-      'Lubang jalan depan gang yang bahaya banget pas malam hari akhirnya diaspal mulus setelah warga sekitar kompak lapor di UrbanPulse. Keren banget bisa liat bukti foto after-nya!',
-    rating: 5,
-    resolved_time: '18 Jam',
-    is_active: true,
-  },
-  {
-    id: 'default-2',
-    name: 'Siti Rahmawati',
-    city: 'Bandung',
-    role: 'Warga Dago',
-    report_type: 'Lampu Penerangan Padam',
-    comment:
-      'Lampu jalan padam hampir sebulan langsung menyala kembali dalam kurun 24 jam setelah tiket diverifikasi. Notifikasinya sangat jelas dari petugas berangkat sampai selesai.',
-    rating: 5,
-    resolved_time: '14 Jam',
-    is_active: true,
-  },
-  {
-    id: 'default-3',
-    name: 'Kevin Wijaya',
-    city: 'Surabaya',
-    role: 'Warga Gubeng',
-    report_type: 'Saluran Air / Drainase',
-    comment:
-      'Gak perlu kenal orang dinas atau bikin surat berbelit-belit. Cukup jepret foto dari kamera HP, lokasinya otomatis pas dan petugas dinas PU langsung meluncur.',
-    rating: 5,
-    resolved_time: '22 Jam',
-    is_active: true,
-  },
-  {
-    id: 'default-4',
-    name: 'Rina Andriani',
-    city: 'Medan',
-    role: 'Warga Medan Kota',
-    report_type: 'Tumpukan Sampah Liar',
-    comment:
-      'Suka sekali dengan transparansi sistemnya. Kita warga merasa dihargai karena setiap laporan dipantau publik dan gak hilang di tengah jalan.',
-    rating: 5,
-    resolved_time: '12 Jam',
-    is_active: true,
-  },
-];
-
 export function CitizenTestimonials() {
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(FALLBACK_TESTIMONIALS);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const fetchTestimonials = async () => {
       try {
         const res = await api.get('/testimonials');
-        if (active && res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+        if (active && res.data?.success && Array.isArray(res.data.data)) {
           setTestimonials(res.data.data);
         }
       } catch {
-        // Keep fallback testimonials if backend is unreachable
+        if (active) setTestimonials([]);
+      } finally {
+        if (active) setLoading(false);
       }
     };
     fetchTestimonials();
@@ -74,6 +26,28 @@ export function CitizenTestimonials() {
       active = false;
     };
   }, []);
+
+  if (loading) {
+    return (
+      <div className="grid md:grid-cols-2 gap-6">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="h-52 rounded-3xl bg-slate-900/40 border border-slate-800/80 animate-pulse p-6"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (testimonials.length === 0) {
+    return (
+      <div className="p-10 rounded-3xl bg-slate-900/40 border border-slate-800/80 text-center text-slate-400 text-sm flex flex-col items-center gap-2">
+        <MessageSquareQuote size={28} className="text-sky-400/60" />
+        <span>Belum ada suara warga yang dipublikasikan.</span>
+      </div>
+    );
+  }
 
   return (
     <div className="grid md:grid-cols-2 gap-6">

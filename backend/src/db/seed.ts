@@ -56,6 +56,75 @@ export async function seedDatabase() {
       userMap.set(u.email, res.rows[0].id);
     }
 
+    // 3. Seed 4 Initial Suara Warga (Testimonials) if empty
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS testimonials (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        name VARCHAR(120) NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        role VARCHAR(120) NOT NULL,
+        report_type VARCHAR(150) NOT NULL,
+        comment TEXT NOT NULL,
+        rating INT NOT NULL DEFAULT 5 CHECK (rating >= 1 AND rating <= 5),
+        resolved_time VARCHAR(60) NOT NULL,
+        is_active BOOLEAN NOT NULL DEFAULT true,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const testiCount = await client.query('SELECT COUNT(*)::int AS total FROM testimonials');
+    if ((testiCount.rows[0]?.total ?? 0) === 0) {
+      const initialTestimonials = [
+        {
+          name: 'Budi Santoso',
+          city: 'Jakarta Barat',
+          role: 'Warga Kebon Jeruk',
+          report_type: 'Jalan Rusak Berlubang',
+          comment:
+            'Lubang jalan depan gang yang bahaya banget pas malam hari akhirnya diaspal mulus setelah warga sekitar kompak lapor di UrbanPulse. Keren banget bisa liat bukti foto after-nya!',
+          rating: 5,
+          resolved_time: '18 Jam',
+        },
+        {
+          name: 'Siti Rahmawati',
+          city: 'Bandung',
+          role: 'Warga Dago',
+          report_type: 'Lampu Penerangan Padam',
+          comment:
+            'Lampu jalan padam hampir sebulan langsung menyala kembali dalam kurun 24 jam setelah tiket diverifikasi. Notifikasinya sangat jelas dari petugas berangkat sampai selesai.',
+          rating: 5,
+          resolved_time: '14 Jam',
+        },
+        {
+          name: 'Kevin Wijaya',
+          city: 'Surabaya',
+          role: 'Warga Gubeng',
+          report_type: 'Saluran Air / Drainase',
+          comment:
+            'Gak perlu kenal orang dinas atau bikin surat berbelit-belit. Cukup jepret foto dari kamera HP, lokasinya otomatis pas dan petugas dinas PU langsung meluncur.',
+          rating: 5,
+          resolved_time: '22 Jam',
+        },
+        {
+          name: 'Rina Andriani',
+          city: 'Medan',
+          role: 'Warga Medan Kota',
+          report_type: 'Tumpukan Sampah Liar',
+          comment:
+            'Suka sekali dengan transparansi sistemnya. Kita warga merasa dihargai karena setiap laporan dipantau publik dan gak hilang di tengah jalan.',
+          rating: 5,
+          resolved_time: '12 Jam',
+        },
+      ];
+      for (const t of initialTestimonials) {
+        await client.query(
+          `INSERT INTO testimonials (name, city, role, report_type, comment, rating, resolved_time, is_active)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, true)`,
+          [t.name, t.city, t.role, t.report_type, t.comment, t.rating, t.resolved_time]
+        );
+      }
+    }
+
     await client.query('COMMIT');
     console.log('✅ Seeding data awal berhasil diselesaikan!');
     console.log('Akun default (Password: Password123!):');

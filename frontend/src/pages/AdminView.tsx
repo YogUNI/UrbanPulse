@@ -123,6 +123,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
 
   useEffect(() => {
     if (activeTab === 'users') fetchAllUsers();
+    if (activeTab === 'testimonials') fetchTestimonials();
   }, [activeTab]);
 
   // ── Actions ───────────────────────────────────────────────────────────────
