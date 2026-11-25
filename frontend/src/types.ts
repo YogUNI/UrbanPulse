@@ -87,6 +87,19 @@ export interface HotspotCluster {
   total_confirmations: number;
 }
 
+export interface Testimonial {
+  id: string;
+  name: string;
+  city: string;
+  role: string;
+  report_type: string;
+  comment: string;
+  rating: number;
+  resolved_time: string;
+  is_active: boolean;
+  created_at?: string;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data: T;
