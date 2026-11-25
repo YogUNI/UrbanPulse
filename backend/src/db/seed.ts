@@ -1,4 +1,4 @@
-﻿import bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 import { pool } from './index.js';
 
 export async function seedDatabase() {
