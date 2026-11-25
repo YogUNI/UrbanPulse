@@ -265,7 +265,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
                 <option value="" disabled className="text-slate-400">-- Pilih Jenis Masalah --</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id} className="text-slate-800 py-1 font-medium">
-                    {c.name} {c.priority_weight ? `(Prioritas: ${c.priority_weight})` : ''}
+                    {c.name}
                   </option>
                 ))}
               </select>
