@@ -89,8 +89,22 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
     try {
       const res = await api.get('/testimonials/all');
       if (res.data.success) setTestimonials(res.data.data);
-    } catch {
-      showToast('Gagal memuat daftar Suara Warga', 'error');
+    } catch (err: any) {
+      // Fallback ke endpoint publik jika sesi admin kedaluwarsa / endpoint /all belum aktif
+      try {
+        const pubRes = await api.get('/testimonials');
+        if (pubRes.data.success) {
+          setTestimonials(pubRes.data.data);
+          if (err?.response?.status === 401) {
+            showToast('Sesi admin kedaluwarsa. Menampilkan data publik — silakan login ulang untuk mengedit.', 'warning');
+          }
+          return;
+        }
+      } catch {
+        // abaikan jika fallback juga gagal
+      }
+      const msg = err?.response?.data?.error || err?.message || 'Gagal memuat daftar Suara Warga';
+      showToast(msg, 'error');
     } finally {
       setTestimonialsLoading(false);
     }
