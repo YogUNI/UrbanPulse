@@ -2,18 +2,16 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Report } from '../types';
 import {
   HardHat, PlayCircle, CheckCircle2, Clock, Camera,
-  MapPin, X, Search, Map as MapIcon, Globe as GlobeIcon,
+  MapPin, X, Search, Map as MapIcon,
   Navigation, MessageSquare, Layers, ExternalLink, Sparkles
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { BeforeAfterGallery } from '../components/BeforeAfterGallery';
 import { InteractiveMap } from '../components/InteractiveMap';
-import { GlobeMap } from '../components/GlobeMap';
 import { ReportDiscussionModal } from '../components/ReportDiscussionModal';
 
 type FilterTab = 'active' | 'verified' | 'in_progress' | 'done';
-type MapMode = '2d' | '3d';
 type MapScope = 'assigned' | 'all';
 type MobilePane = 'tasks' | 'map';
 
@@ -45,8 +43,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
   const [filterTab, setFilterTab] = useState<FilterTab>('active');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Map & 3D Globe State
-  const [mapMode, setMapMode] = useState<MapMode>('2d');
+  // Map State
   const [mapScope, setMapScope] = useState<MapScope>('assigned');
   const [mobilePane, setMobilePane] = useState<MobilePane>('tasks');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -223,7 +220,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
               : 'bg-slate-900 text-slate-400 border border-slate-800'
           }`}
         >
-          <GlobeIcon size={14} /> Peta &amp; Satelit 3D
+          <MapIcon size={14} /> Peta Lapangan
         </button>
       </div>
 
@@ -233,7 +230,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
         <section
           className={`${
             mobilePane === 'tasks' ? 'flex' : 'hidden'
-          } lg:flex flex-col w-full lg:w-[460px] xl:w-[500px] border-r border-slate-800/90 bg-slate-950/40 flex-shrink-0 overflow-hidden`}
+          } lg:flex flex-col w-full lg:w-[440px] xl:w-[480px] border-r border-slate-800/90 bg-slate-950/40 flex-shrink-0 overflow-hidden`}
         >
           {/* Search & Filter Header */}
           <div className="p-4 border-b border-slate-800/80 space-y-3 bg-slate-950/60 flex-shrink-0">
@@ -427,49 +424,31 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
           </div>
         </section>
 
-        {/* ─── RIGHT PANEL: Interactive GIS Map & 3D Satellite Globe ──────── */}
+        {/* ─── RIGHT PANEL: Dedicated Map Header + Interactive GIS Map ────── */}
         <section
           className={`${
             mobilePane === 'map' ? 'flex' : 'hidden'
-          } lg:flex flex-1 flex-col relative overflow-hidden bg-slate-950`}
+          } lg:flex flex-1 flex-col overflow-hidden bg-slate-950`}
         >
-          {/* Floating Map & Satellite Controls */}
-          <div className="absolute top-4 left-4 right-4 z-[500] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            {/* 2D Map vs 3D Satellite Switcher */}
-            <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-950/90 backdrop-blur-xl border border-slate-800 shadow-2xl pointer-events-auto">
-              <button
-                type="button"
-                onClick={() => setMapMode('2d')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                  mapMode === '2d'
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/25'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                }`}
-              >
-                <MapIcon size={14} /> Peta GIS 2D
-              </button>
-              <button
-                type="button"
-                onClick={() => setMapMode('3d')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                  mapMode === '3d'
-                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-md shadow-cyan-500/25'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                }`}
-              >
-                <GlobeIcon size={14} /> Satelit 3D
-              </button>
+          {/* Dedicated Non-Overlapping Map Control Bar */}
+          <div className="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
+            <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold">
+              <MapIcon size={15} className="text-cyan-400" />
+              <span>Peta Operasi Lapangan</span>
+              <span className="hidden sm:inline text-[10px] font-mono text-slate-500">
+                · Gunakan kontrol kanan peta untuk mode Satelit / Hotspot
+              </span>
             </div>
 
             {/* Scope Filter: Assigned vs All City Reports */}
-            <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-950/90 backdrop-blur-xl border border-slate-800 shadow-2xl pointer-events-auto">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
               <button
                 type="button"
                 onClick={() => setMapScope('assigned')}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   mapScope === 'assigned'
-                    ? 'bg-slate-800 text-cyan-300 border border-cyan-500/30'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                    : 'text-slate-400 hover:text-white border border-transparent'
                 }`}
               >
                 <HardHat size={12} /> Tugas Saya ({assignedReports.length})
@@ -477,10 +456,10 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
               <button
                 type="button"
                 onClick={() => setMapScope('all')}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   mapScope === 'all'
-                    ? 'bg-slate-800 text-sky-300 border border-sky-500/30'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                    : 'text-slate-400 hover:text-white border border-transparent'
                 }`}
               >
                 <Layers size={12} /> Semua Kota ({reports.length})
@@ -488,45 +467,20 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
             </div>
           </div>
 
-          {/* Map / 3D Globe Canvas — only mounted when panel has visible dimensions */}
-          <div className="flex-1 w-full h-full min-h-[320px] relative">
+          {/* Map Canvas — Clean, Unobstructed */}
+          <div className="flex-1 w-full min-h-[320px] relative">
             <div className="absolute inset-0 z-10">
               {(isDesktop || mobilePane === 'map') && (
-                mapMode === '2d' ? (
-                  <InteractiveMap
-                    reports={mapReports}
-                    targetLocation={targetLocation}
-                    onSelectReport={(rep) => setFocusedTaskId(rep.id)}
-                    onRefreshReports={() => {
-                      fetchAssigned();
-                      onRefresh();
-                    }}
-                    onOpenDiscussion={(rep) => setDiscussionReport(rep)}
-                    onSwitchTo3D={(coord) => {
-                      if (coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lng)) {
-                        setTargetLocation({ ...coord, zoom: 15 });
-                      }
-                      setMapMode('3d');
-                    }}
-                  />
-                ) : (
-                  <GlobeMap
-                    reports={mapReports}
-                    targetCenter={targetLocation}
-                    onSelectReport={(rep) => setFocusedTaskId(rep.id)}
-                    onRefreshReports={() => {
-                      fetchAssigned();
-                      onRefresh();
-                    }}
-                    onOpenDiscussion={(rep) => setDiscussionReport(rep)}
-                    onSwitchTo2D={(target) => {
-                      if (target && Number.isFinite(target.lat) && Number.isFinite(target.lng)) {
-                        setTargetLocation(target);
-                      }
-                      setMapMode('2d');
-                    }}
-                  />
-                )
+                <InteractiveMap
+                  reports={mapReports}
+                  targetLocation={targetLocation}
+                  onSelectReport={(rep) => setFocusedTaskId(rep.id)}
+                  onRefreshReports={() => {
+                    fetchAssigned();
+                    onRefresh();
+                  }}
+                  onOpenDiscussion={(rep) => setDiscussionReport(rep)}
+                />
               )}
             </div>
           </div>

@@ -108,7 +108,7 @@ export function OfficerApp() {
                 Portal Petugas Lapangan
               </h1>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Pantau tugas penanganan kota, navigasi peta GIS &amp; satelit 3D, serta unggah bukti penyelesaian lapangan.
+                Pantau tugas penanganan kota, navigasi peta GIS &amp; mode satelit, serta unggah bukti penyelesaian lapangan.
               </p>
             </div>
           </div>
@@ -196,7 +196,7 @@ export function OfficerApp() {
           )}
 
           <div className="text-center text-[11px] text-slate-500">
-            UrbanPulse Field Operations · Port 3002 · GIS &amp; 3D Satellite Ready
+            UrbanPulse Field Operations · Port 3002 · PostGIS &amp; Satellite Map
           </div>
         </div>
       </div>
@@ -223,7 +223,7 @@ export function OfficerApp() {
               </span>
             </div>
             <p className="text-[10px] text-slate-400 hidden sm:block">
-              Operasional Lapangan, Peta GIS &amp; Pantauan Satelit 3D
+              Operasional Lapangan, Peta GIS &amp; Mode Satelit
             </p>
           </div>
         </div>
@@ -238,7 +238,7 @@ export function OfficerApp() {
 
           <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono">
             <Compass size={12} className="text-cyan-400" />
-            <span className="text-slate-300">Satelit 3D:</span>
+            <span className="text-slate-300">Peta GIS:</span>
             <strong className="text-cyan-400">READY</strong>
           </div>
         </div>
