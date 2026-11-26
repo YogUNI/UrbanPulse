@@ -512,9 +512,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                         <th className="p-4 pl-6">Status</th>
                         <th className="p-4">Kategori Masalah</th>
                         <th className="p-4">Detail Laporan &amp; Bukti</th>
-                        <th className="p-4 text-center">Konfirmasi Warga</th>
-                        <th className="p-4">Disposisi Petugas Lapangan</th>
-                        <th className="p-4 pr-6 text-right">Keputusan Admin</th>
+                        <th className="p-4 text-center whitespace-nowrap">Konfirmasi Warga</th>
+                        <th className="p-4 whitespace-nowrap">Disposisi Petugas Lapangan</th>
+                        <th className="p-4 pr-6 text-left whitespace-nowrap">Keputusan Admin</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
@@ -588,8 +588,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                             </select>
                           </td>
 
-                          <td className="p-4 pr-6 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="p-4 pr-6 text-left">
+                            <div className="flex items-center justify-start gap-1.5">
                               <button
                                 onClick={() => handleApprove(report.id)}
                                 className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-xl font-bold flex items-center gap-1.5 text-xs transition cursor-pointer shadow-sm hover:scale-[1.02]"
