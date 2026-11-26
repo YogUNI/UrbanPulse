@@ -146,13 +146,17 @@ const MapCenterTracker: React.FC<{
   return null;
 };
 
+// ─── Coordinate Validation Helper ───────────────────────────────────────────
+const isValidCoord = (lat: unknown, lng: unknown): lat is number =>
+  typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng);
+
 // ─── Map Cinematic Fly-To Helper Controller (Google Maps Gliding Flight) ───
 const MapController: React.FC<{
   targetCoord: { lat: number; lng: number; zoom?: number } | null;
 }> = ({ targetCoord }) => {
   const map = useMap();
   useEffect(() => {
-    if (targetCoord) {
+    if (targetCoord && isValidCoord(targetCoord.lat, targetCoord.lng)) {
       // Menggunakan kurva penerbangan sinematik seperti Google Maps (zoom out sejenak saat melayang lalu zoom in mulus ke tujuan)
       map.flyTo([targetCoord.lat, targetCoord.lng], targetCoord.zoom || 17, {
         animate: true,
@@ -220,7 +224,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   initialCenter,
 }) => {
   const { showToast } = useToast();
-  const defaultCenter: [number, number] = initialCenter
+  const hasValidInitial = initialCenter && isValidCoord(initialCenter.lat, initialCenter.lng);
+  const defaultCenter: [number, number] = hasValidInitial
     ? [initialCenter.lat, initialCenter.lng]
     : [-6.175392, 106.827153];
 
@@ -236,19 +241,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     accuracy?: number;
     heading?: number | null;
   } | null>(
-    initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng } : null
+    hasValidInitial ? { lat: initialCenter.lat, lng: initialCenter.lng } : null
   );
   const [userHeading, setUserHeading] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
   const [hasAutoLocated, setHasAutoLocated] = useState(false);
   const autoLocatedRef = useRef(false);
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(
-    initialCenter ? { lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 } : null
+    hasValidInitial ? { lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 } : null
   );
 
   // Sync initialCenter when transitioning from 3D Globe with new target coordinate
   useEffect(() => {
-    if (initialCenter) {
+    if (initialCenter && isValidCoord(initialCenter.lat, initialCenter.lng)) {
       setFlyTarget({ lat: initialCenter.lat, lng: initialCenter.lng, zoom: initialCenter.zoom || 17 });
       setUserLocation({ lat: initialCenter.lat, lng: initialCenter.lng });
     }
@@ -256,7 +261,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   // Respon trigger terbang ke lokasi spesifik (misal dari kartu laporan yang diklik)
   useEffect(() => {
-    if (targetLocation) {
+    if (targetLocation && isValidCoord(targetLocation.lat, targetLocation.lng)) {
       setFlyTarget({ lat: targetLocation.lat, lng: targetLocation.lng, zoom: targetLocation.zoom || 17 });
     }
   }, [targetLocation]);
@@ -454,7 +459,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         <MapCenterTracker onCenterChange={(c) => { currentCenterRef.current = c; }} />
 
         {/* User GPS Pin + Accuracy Circle */}
-        {userLocation && (
+        {userLocation && isValidCoord(userLocation.lat, userLocation.lng) && (
           <>
             <Marker position={[userLocation.lat, userLocation.lng]} icon={createUserGpsIcon(userHeading ?? userLocation.heading ?? null)}>
               <Popup>
@@ -487,7 +492,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         )}
 
         {/* Picked location pin + 50m dedup buffer */}
-        {selectedCoord && (
+        {selectedCoord && isValidCoord(selectedCoord.lat, selectedCoord.lng) && (
           <>
             <Marker position={[selectedCoord.lat, selectedCoord.lng]} icon={pinPickerIcon}>
               <Popup>
@@ -516,7 +521,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         {/* ── DBSCAN Spatial Hotspot Clusters ── */}
         {showHotspots &&
-          hotspots.map((hs) => (
+          hotspots.map((hs) => {
+            if (!hs?.center || !isValidCoord(hs.center.lat, hs.center.lng)) return null;
+            return (
             <React.Fragment key={hs.cluster_id}>
               {/* Outer Pulsing Threat Zone */}
               <Circle
@@ -569,12 +576,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 }}
               />
             </React.Fragment>
-          ))}
+            );
+          })}
 
         {/* Report Markers */}
         {reports.map((report) => {
-          if (!report.location?.coordinates) return null;
-          const [lng, lat] = report.location.coordinates;
+          if (!Array.isArray(report.location?.coordinates) || report.location.coordinates.length < 2) return null;
+          const lng = Number(report.location.coordinates[0]);
+          const lat = Number(report.location.coordinates[1]);
+          if (!isValidCoord(lat, lng)) return null;
 
           return (
             <Marker

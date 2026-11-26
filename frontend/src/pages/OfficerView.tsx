@@ -130,16 +130,20 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
   const handleFocusOnMap = (task: Report) => {
     setFocusedTaskId(task.id);
     const coords = task.location?.coordinates;
-    if (coords && coords.length >= 2) {
-      setTargetLocation({
-        lat: coords[1],
-        lng: coords[0],
-        zoom: 17,
-      });
-      setMobilePane('map');
-    } else {
-      showToast('Koordinat lokasi tugas tidak tersedia.', 'warning');
+    if (Array.isArray(coords) && coords.length >= 2) {
+      const lng = Number(coords[0]);
+      const lat = Number(coords[1]);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        setTargetLocation({
+          lat,
+          lng,
+          zoom: 17,
+        });
+        setMobilePane('map');
+        return;
+      }
     }
+    showToast('Koordinat lokasi tugas tidak tersedia.', 'warning');
   };
 
   // ── Computed Lists ─────────────────────────────────────────────────────────
@@ -486,7 +490,9 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
                 }}
                 onOpenDiscussion={(rep) => setDiscussionReport(rep)}
                 onSwitchTo3D={(coord) => {
-                  if (coord) setTargetLocation({ ...coord, zoom: 15 });
+                  if (coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lng)) {
+                    setTargetLocation({ ...coord, zoom: 15 });
+                  }
                   setMapMode('3d');
                 }}
               />
@@ -501,7 +507,9 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
                 }}
                 onOpenDiscussion={(rep) => setDiscussionReport(rep)}
                 onSwitchTo2D={(target) => {
-                  if (target) setTargetLocation(target);
+                  if (target && Number.isFinite(target.lat) && Number.isFinite(target.lng)) {
+                    setTargetLocation(target);
+                  }
                   setMapMode('2d');
                 }}
               />
