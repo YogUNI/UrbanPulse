@@ -362,7 +362,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   );
 
   const tabs: { id: AdminTab; label: string; Icon: React.ElementType; count?: number }[] = [
-    { id: 'verify',       label: 'Verifikasi & Disposisi', Icon: Shield,             count: pendingDecision.length },
+    { id: 'verify',       label: 'Monitoring & Verifikasi', Icon: Shield,             count: pendingDecision.length },
     { id: 'analytics',    label: 'Analitik Spasial',       Icon: BarChart3           },
     { id: 'users',        label: 'Kelola Pengguna',        Icon: Users,              count: allUsers.length || undefined },
     { id: 'categories',   label: 'Kategori Fasilitas',     Icon: Tag,                count: categories.length },
