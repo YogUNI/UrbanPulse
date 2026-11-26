@@ -7,8 +7,7 @@ import { NotificationBell } from './components/NotificationBell';
 import { Report, Category } from './types';
 import {
   Shield, LogIn, LogOut, RefreshCw, KeyRound, Mail,
-  AlertTriangle, Database, Activity, User, CheckCircle2,
-  Clock, ArrowRight, Sparkles
+  AlertTriangle, Sparkles
 } from 'lucide-react';
 import api from './services/api';
 
@@ -204,76 +203,40 @@ export function AdminApp() {
     );
   }
 
-  // ─── Calculations for Live Status Counters ──────────────────────────────────
-  const pendingCount = reports.filter((r) => r.status === 'pending').length;
-  const inProgressCount = reports.filter((r) => r.status === 'in_progress').length;
-  const resolvedCount = reports.filter((r) => r.status === 'resolved').length;
-
   // ─── Main Admin Command Center UI ──────────────────────────────────────────
   return (
     <div className="flex flex-col h-screen bg-[#020617] text-white overflow-hidden font-sans">
-      {/* Top Command Center Bar */}
-      <header className="h-16 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/90 px-6 flex items-center justify-between z-20 shadow-xl shadow-black/60 flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <AppLogo size="md" glow className="shadow-lg shadow-amber-500/20" />
+      {/* Clean Top Bar (Matched to Officer & Citizen Portal proportions) */}
+      <header className="h-16 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-6 flex items-center justify-between z-20 shadow-lg shadow-black/50 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <AppLogo size="md" glow className="shadow-md" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base font-black tracking-tight text-white">UrbanPulse</h1>
-              <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.25)] flex items-center gap-1">
-                <Shield size={11} /> ADMIN COMMAND CENTER
+              <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)] flex items-center gap-1">
+                <Shield size={11} /> ADMIN PORTAL
               </span>
             </div>
             <p className="text-[10px] text-slate-400">
-              Pusat Verifikasi Laporan Kota, Disposisi Lapangan &amp; Analitik DBSCAN
+              Pusat Verifikasi, Disposisi Lapangan &amp; Analitik Kota
             </p>
           </div>
         </div>
 
-        {/* Live System Metrics Badges */}
-        <div className="hidden xl:flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-slate-300">PostGIS Spasial:</span>
-            <strong className="text-emerald-400">ONLINE</strong>
-          </div>
-
-          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono">
-            <span className="w-2 h-2 rounded-full bg-cyan-400" />
-            <span className="text-slate-300">AI Clustering:</span>
-            <strong className="text-cyan-400">READY</strong>
-          </div>
-        </div>
-
-        {/* Live Status Counters & Profile */}
-        <div className="flex items-center gap-3">
-          {/* Quick Stats Pills */}
-          <div className="hidden md:flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300 flex items-center gap-1.5" title="Laporan Menunggu Verifikasi">
-              <Clock size={12} /> Pending: {pendingCount}
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-bold text-purple-300 flex items-center gap-1.5" title="Laporan Sedang Dikerjakan Petugas">
-              <Activity size={12} /> Dikerjakan: {inProgressCount}
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 flex items-center gap-1.5" title="Laporan Berhasil Diselesaikan">
-              <CheckCircle2 size={12} /> Selesai: {resolvedCount}
-            </span>
-          </div>
-
-          {/* Refresh Button */}
+        {/* Clean Action Controls & Profile */}
+        <div className="flex items-center gap-2.5">
           <button
             onClick={fetchData}
             disabled={refreshing}
-            className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl transition cursor-pointer"
             title="Muat Ulang Data Terbaru"
           >
             <RefreshCw size={15} className={refreshing ? 'animate-spin text-amber-400' : ''} />
           </button>
 
-          {/* In-app Notification Bell */}
           <NotificationBell />
 
-          {/* Profile & Logout */}
-          <div className="flex items-center gap-2 pl-3 border-l border-slate-800">
+          <div className="flex items-center gap-2 pl-2.5 border-l border-slate-800">
             <div className="flex items-center gap-2 text-left">
               <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-black text-xs shadow-sm">
                 {user.name?.charAt(0)?.toUpperCase() || 'A'}
@@ -290,7 +253,7 @@ export function AdminApp() {
             <button
               onClick={logout}
               className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl transition cursor-pointer border border-transparent hover:border-rose-900/50 ml-1"
-              title="Keluar dari Admin Command Center"
+              title="Keluar dari Admin Portal"
             >
               <LogOut size={16} />
             </button>
