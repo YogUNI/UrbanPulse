@@ -42,6 +42,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   const [banModal, setBanModal] = useState<{ open: boolean; user: any | null }>({
     open: false, user: null,
   });
+  const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
 
   // Admin Profile form state
   const { user: currentUser, updateUser } = useAuth();
@@ -552,16 +553,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                               </div>
                             )}
                             {report.photo_urls && report.photo_urls.length > 0 && (
-                              <a
-                                href={report.photo_urls[0]}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono mt-1.5 transition"
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPhotoModal({
+                                    url: report.photo_urls![0],
+                                    title: `Foto Bukti — ${report.title}`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono mt-1.5 transition cursor-pointer"
                               >
                                 <Camera size={11} />
                                 <span>Lihat Foto Bukti</span>
-                                <ExternalLink size={10} />
-                              </a>
+                              </button>
                             )}
                           </td>
 
@@ -758,17 +762,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                                   {report.photo_urls && report.photo_urls.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                                       {report.photo_urls.map((url, idx) => (
-                                        <a
+                                        <button
                                           key={idx}
-                                          href={url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono transition"
+                                          type="button"
+                                          onClick={() =>
+                                            setPhotoModal({
+                                              url,
+                                              title: `${idx === 0 ? 'Foto Awal' : `Foto Selesai #${idx}`} — ${report.title}`,
+                                            })
+                                          }
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono transition cursor-pointer"
                                         >
                                           <Camera size={11} />
                                           <span>{idx === 0 ? 'Foto Awal' : `Foto Selesai #${idx}`}</span>
-                                          <ExternalLink size={10} />
-                                        </a>
+                                        </button>
                                       ))}
                                     </div>
                                   )}
@@ -1544,6 +1551,38 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
         onConfirm={() => deleteTestiModal.item && handleDeleteTestimonial(deleteTestiModal.item)}
         onCancel={() => setDeleteTestiModal({ open: false, item: null })}
       />
+
+      {/* Photo Preview Lightbox Modal */}
+      {photoModal && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+          onClick={() => setPhotoModal(null)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+              <span className="text-xs font-bold text-slate-200 truncate">{photoModal.title}</span>
+              <button
+                type="button"
+                onClick={() => setPhotoModal(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                title="Tutup"
+              >
+                <XCircle size={18} />
+              </button>
+            </div>
+            <div className="p-3 bg-slate-950/80 flex items-center justify-center">
+              <img
+                src={photoModal.url}
+                alt={photoModal.title}
+                className="max-h-[75vh] w-auto rounded-2xl object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
