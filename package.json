@@ -5,7 +5,9 @@
     "dev": "npm --prefix frontend run dev",
     "dev:citizen": "npm --prefix frontend run dev:citizen",
     "dev:admin": "npm --prefix frontend run dev:admin",
+    "dev:officer": "npm --prefix frontend run dev:officer",
     "build": "npm --prefix frontend run build",
-    "build:admin": "npm --prefix frontend run build:admin"
+    "build:admin": "npm --prefix frontend run build:admin",
+    "build:officer": "npm --prefix frontend run build:officer"
   }
 }
