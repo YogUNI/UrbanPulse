@@ -512,7 +512,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                         <th className="p-4 pl-6">Status</th>
                         <th className="p-4">Kategori Masalah</th>
                         <th className="p-4">Detail Laporan &amp; Bukti</th>
-                        <th className="p-4 text-center whitespace-nowrap">Konfirmasi Warga</th>
+                        <th className="p-4 text-left whitespace-nowrap">Konfirmasi Warga</th>
                         <th className="p-4 whitespace-nowrap">Disposisi Petugas Lapangan</th>
                         <th className="p-4 pr-6 text-left whitespace-nowrap">Keputusan Admin</th>
                       </tr>
@@ -565,7 +565,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                             )}
                           </td>
 
-                          <td className="p-4 text-center">
+                          <td className="p-4 text-left whitespace-nowrap">
                             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-amber-300 font-mono font-bold text-xs">
                               👍 {report.confirmation_count}
                             </span>
