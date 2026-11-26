@@ -632,7 +632,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
 
             {/* Monitoring & Riwayat Penanganan Laporan (Terverifikasi, Dikerjakan, Selesai, Ditolak, Semua) */}
             {(() => {
-              const verifiedList = reports.filter((r) => r.status === 'verified');
+              const verifiedList = reports.filter(
+                (r) => r.status === 'verified' || r.status === 'in_progress' || r.status === 'resolved'
+              );
               const inProgressList = reports.filter((r) => r.status === 'in_progress');
               const resolvedList = reports.filter((r) => r.status === 'resolved');
               const rejectedList = reports.filter((r) => r.status === 'rejected');
