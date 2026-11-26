@@ -26,6 +26,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('verify');
+  const [monitoringFilter, setMonitoringFilter] = useState<'active' | 'resolved' | 'rejected' | 'all'>('active');
   const [officers, setOfficers] = useState<any[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -628,6 +629,176 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                 </div>
               )}
             </div>
+
+            {/* Monitoring & Riwayat Penanganan Laporan (Terverifikasi, Dikerjakan, Selesai, Ditolak) */}
+            {(() => {
+              const verifiedAndActive = reports.filter(
+                (r) => r.status === 'verified' || r.status === 'in_progress'
+              );
+              const resolvedList = reports.filter((r) => r.status === 'resolved');
+              const rejectedList = reports.filter((r) => r.status === 'rejected');
+              const allHandled = reports.filter(
+                (r) => r.status !== 'pending' && r.status !== 'under_review'
+              );
+
+              const monitoredList =
+                monitoringFilter === 'active'
+                  ? verifiedAndActive
+                  : monitoringFilter === 'resolved'
+                  ? resolvedList
+                  : monitoringFilter === 'rejected'
+                  ? rejectedList
+                  : allHandled;
+
+              const getOfficerName = (officerId?: string | null) => {
+                if (!officerId) return 'Belum ditugaskan';
+                const found = officers.find((o) => o.id === officerId);
+                return found ? found.name : 'Petugas Dinas';
+              };
+
+              const STATUS_BADGE: Record<string, { cls: string; dot: string; label: string }> = {
+                verified: {
+                  cls: 'bg-sky-500/15 text-sky-300 border border-sky-500/30',
+                  dot: 'bg-sky-400',
+                  label: 'Terverifikasi (Siap)',
+                },
+                in_progress: {
+                  cls: 'bg-purple-500/15 text-purple-300 border border-purple-500/30',
+                  dot: 'bg-purple-400 animate-pulse',
+                  label: 'Sedang Dikerjakan',
+                },
+                resolved: {
+                  cls: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+                  dot: 'bg-emerald-400',
+                  label: 'Selesai',
+                },
+                rejected: {
+                  cls: 'bg-slate-700/40 text-slate-300 border border-slate-600/50',
+                  dot: 'bg-slate-400',
+                  label: 'Ditolak',
+                },
+              };
+
+              return (
+                <div className="bg-slate-900/60 rounded-3xl border border-slate-800/80 shadow-2xl backdrop-blur-xl overflow-hidden">
+                  <div className="p-6 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-4 bg-slate-950/40">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                        <h3 className="text-base font-black text-white">
+                          Monitoring Tugas &amp; Riwayat Penanganan
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Pantau laporan yang sudah diverifikasi, sedang dikerjakan petugas, hingga selesai dengan bukti foto.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800 flex-wrap">
+                      {[
+                        { id: 'active' as const, label: 'Terverifikasi & Dikerjakan', count: verifiedAndActive.length },
+                        { id: 'resolved' as const, label: 'Selesai', count: resolvedList.length },
+                        { id: 'rejected' as const, label: 'Ditolak', count: rejectedList.length },
+                        { id: 'all' as const, label: 'Semua', count: allHandled.length },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setMonitoringFilter(tab.id)}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                            monitoringFilter === tab.id
+                              ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                              : 'text-slate-400 hover:text-white border border-transparent'
+                          }`}
+                        >
+                          <span>{tab.label}</span>
+                          <span className="text-[10px] font-mono opacity-80">{tab.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {monitoredList.length === 0 ? (
+                    <div className="p-12 text-center text-xs text-slate-400">
+                      Belum ada laporan pada kategori ini.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-950/90 uppercase text-[10px] font-mono font-bold text-slate-400 border-b border-slate-800">
+                          <tr>
+                            <th className="p-4 pl-6">Status</th>
+                            <th className="p-4">Kategori</th>
+                            <th className="p-4">Detail Laporan &amp; Bukti</th>
+                            <th className="p-4">Petugas Ditugaskan</th>
+                            <th className="p-4 pr-6 text-right">Waktu</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/60">
+                          {monitoredList.map((report) => {
+                            const badge = STATUS_BADGE[report.status] || STATUS_BADGE.verified;
+                            return (
+                              <tr key={report.id} className="hover:bg-slate-800/40 transition-colors">
+                                <td className="p-4 pl-6 whitespace-nowrap">
+                                  <span
+                                    className={`px-2.5 py-1 rounded-full font-mono font-bold uppercase text-[9px] inline-flex items-center gap-1.5 ${badge.cls}`}
+                                  >
+                                    <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                                    {badge.label}
+                                  </span>
+                                </td>
+
+                                <td className="p-4 whitespace-nowrap">
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/60 text-slate-200 text-xs">
+                                    {report.category_name}
+                                  </span>
+                                </td>
+
+                                <td className="p-4 max-w-sm">
+                                  <div className="font-bold text-white text-sm line-clamp-1">{report.title}</div>
+                                  <div className="text-slate-400 text-xs line-clamp-1 mt-0.5">{report.description}</div>
+                                  {report.photo_urls && report.photo_urls.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                                      {report.photo_urls.map((url, idx) => (
+                                        <a
+                                          key={idx}
+                                          href={url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono transition"
+                                        >
+                                          <Camera size={11} />
+                                          <span>{idx === 0 ? 'Foto Awal' : `Foto Selesai #${idx}`}</span>
+                                          <ExternalLink size={10} />
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                </td>
+
+                                <td className="p-4 whitespace-nowrap">
+                                  <span className="px-2.5 py-1 rounded-lg bg-slate-950/70 border border-slate-800 text-slate-200 text-xs font-semibold">
+                                    {getOfficerName(report.assigned_officer_id)}
+                                  </span>
+                                </td>
+
+                                <td className="p-4 pr-6 text-right whitespace-nowrap text-[11px] font-mono text-slate-400">
+                                  {report.resolved_at
+                                    ? `Selesai: ${new Date(report.resolved_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                                    : report.verified_at
+                                    ? `Verif: ${new Date(report.verified_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                                    : new Date(report.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
 
