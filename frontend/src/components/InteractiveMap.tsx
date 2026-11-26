@@ -150,6 +150,21 @@ const MapCenterTracker: React.FC<{
 const isValidCoord = (lat: unknown, lng: unknown): lat is number =>
   typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng);
 
+// ─── Map Resize Observer (Prevents 0x0 container NaN errors) ────────────────
+const MapResizeHandler: React.FC = () => {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+};
+
 // ─── Map Cinematic Fly-To Helper Controller (Google Maps Gliding Flight) ───
 const MapController: React.FC<{
   targetCoord: { lat: number; lng: number; zoom?: number } | null;
@@ -157,13 +172,24 @@ const MapController: React.FC<{
   const map = useMap();
   useEffect(() => {
     if (targetCoord && isValidCoord(targetCoord.lat, targetCoord.lng)) {
-      // Menggunakan kurva penerbangan sinematik seperti Google Maps (zoom out sejenak saat melayang lalu zoom in mulus ke tujuan)
-      map.flyTo([targetCoord.lat, targetCoord.lng], targetCoord.zoom || 17, {
-        animate: true,
-        duration: 2.2, // durasi meluncur yang mulus dan elegan
-        easeLinearity: 0.1, // easing kurva meluncur halus
-        noMoveStart: false,
-      });
+      const targetZoom = targetCoord.zoom || 17;
+      try {
+        map.invalidateSize({ animate: false });
+        const size = map.getSize();
+        if (size.x > 0 && size.y > 0) {
+          // Menggunakan kurva penerbangan sinematik seperti Google Maps (zoom out sejenak saat melayang lalu zoom in mulus ke tujuan)
+          map.flyTo([targetCoord.lat, targetCoord.lng], targetZoom, {
+            animate: true,
+            duration: 2.2,
+            easeLinearity: 0.1,
+            noMoveStart: false,
+          });
+        } else {
+          map.setView([targetCoord.lat, targetCoord.lng], targetZoom, { animate: false });
+        }
+      } catch {
+        map.setView([targetCoord.lat, targetCoord.lng], targetZoom, { animate: false });
+      }
     }
   }, [targetCoord, map]);
   return null;
@@ -455,6 +481,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         )}
 
         <LocationPicker pickerMode={pickerMode} onCoordSelect={onCoordSelect} />
+        <MapResizeHandler />
         <MapController targetCoord={flyTarget} />
         <MapCenterTracker onCenterChange={(c) => { currentCenterRef.current = c; }} />
 

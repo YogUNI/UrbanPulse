@@ -49,8 +49,19 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
   const [mapMode, setMapMode] = useState<MapMode>('2d');
   const [mapScope, setMapScope] = useState<MapScope>('assigned');
   const [mobilePane, setMobilePane] = useState<MobilePane>('tasks');
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
   const [targetLocation, setTargetLocation] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   // Discussion Modal
   const [discussionReport, setDiscussionReport] = useState<Report | null>(null);
@@ -477,43 +488,47 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
             </div>
           </div>
 
-          {/* Map / 3D Globe Canvas */}
-          <div className="flex-1 w-full h-full relative">
-            {mapMode === '2d' ? (
-              <InteractiveMap
-                reports={mapReports}
-                targetLocation={targetLocation}
-                onSelectReport={(rep) => setFocusedTaskId(rep.id)}
-                onRefreshReports={() => {
-                  fetchAssigned();
-                  onRefresh();
-                }}
-                onOpenDiscussion={(rep) => setDiscussionReport(rep)}
-                onSwitchTo3D={(coord) => {
-                  if (coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lng)) {
-                    setTargetLocation({ ...coord, zoom: 15 });
-                  }
-                  setMapMode('3d');
-                }}
-              />
-            ) : (
-              <GlobeMap
-                reports={mapReports}
-                targetCenter={targetLocation}
-                onSelectReport={(rep) => setFocusedTaskId(rep.id)}
-                onRefreshReports={() => {
-                  fetchAssigned();
-                  onRefresh();
-                }}
-                onOpenDiscussion={(rep) => setDiscussionReport(rep)}
-                onSwitchTo2D={(target) => {
-                  if (target && Number.isFinite(target.lat) && Number.isFinite(target.lng)) {
-                    setTargetLocation(target);
-                  }
-                  setMapMode('2d');
-                }}
-              />
-            )}
+          {/* Map / 3D Globe Canvas — only mounted when panel has visible dimensions */}
+          <div className="flex-1 w-full h-full min-h-[320px] relative">
+            <div className="absolute inset-0 z-10">
+              {(isDesktop || mobilePane === 'map') && (
+                mapMode === '2d' ? (
+                  <InteractiveMap
+                    reports={mapReports}
+                    targetLocation={targetLocation}
+                    onSelectReport={(rep) => setFocusedTaskId(rep.id)}
+                    onRefreshReports={() => {
+                      fetchAssigned();
+                      onRefresh();
+                    }}
+                    onOpenDiscussion={(rep) => setDiscussionReport(rep)}
+                    onSwitchTo3D={(coord) => {
+                      if (coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lng)) {
+                        setTargetLocation({ ...coord, zoom: 15 });
+                      }
+                      setMapMode('3d');
+                    }}
+                  />
+                ) : (
+                  <GlobeMap
+                    reports={mapReports}
+                    targetCenter={targetLocation}
+                    onSelectReport={(rep) => setFocusedTaskId(rep.id)}
+                    onRefreshReports={() => {
+                      fetchAssigned();
+                      onRefresh();
+                    }}
+                    onOpenDiscussion={(rep) => setDiscussionReport(rep)}
+                    onSwitchTo2D={(target) => {
+                      if (target && Number.isFinite(target.lat) && Number.isFinite(target.lng)) {
+                        setTargetLocation(target);
+                      }
+                      setMapMode('2d');
+                    }}
+                  />
+                )
+              )}
+            </div>
           </div>
         </section>
       </div>
