@@ -26,7 +26,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('verify');
-  const [monitoringFilter, setMonitoringFilter] = useState<'verified' | 'in_progress' | 'resolved' | 'rejected' | 'all'>('verified');
+  const [monitoringFilter, setMonitoringFilter] = useState<'all' | 'in_progress' | 'resolved' | 'rejected'>('all');
   const [officers, setOfficers] = useState<any[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -630,11 +630,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
               )}
             </div>
 
-            {/* Monitoring & Riwayat Penanganan Laporan (Terverifikasi, Dikerjakan, Selesai, Ditolak, Semua) */}
+            {/* Monitoring & Riwayat Penanganan Laporan (Semua, Dikerjakan, Selesai, Ditolak) */}
             {(() => {
-              const verifiedList = reports.filter(
-                (r) => r.status === 'verified' || r.status === 'in_progress' || r.status === 'resolved'
-              );
               const inProgressList = reports.filter((r) => r.status === 'in_progress');
               const resolvedList = reports.filter((r) => r.status === 'resolved');
               const rejectedList = reports.filter((r) => r.status === 'rejected');
@@ -643,9 +640,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
               );
 
               const monitoredList =
-                monitoringFilter === 'verified'
-                  ? verifiedList
-                  : monitoringFilter === 'in_progress'
+                monitoringFilter === 'in_progress'
                   ? inProgressList
                   : monitoringFilter === 'resolved'
                   ? resolvedList
@@ -699,11 +694,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
 
                     <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800 flex-wrap">
                       {[
-                        { id: 'verified' as const, label: 'Terverifikasi', count: verifiedList.length },
+                        { id: 'all' as const, label: 'Semua', count: allHandled.length },
                         { id: 'in_progress' as const, label: 'Dikerjakan', count: inProgressList.length },
                         { id: 'resolved' as const, label: 'Selesai', count: resolvedList.length },
                         { id: 'rejected' as const, label: 'Ditolak', count: rejectedList.length },
-                        { id: 'all' as const, label: 'Semua', count: allHandled.length },
                       ].map((tab) => (
                         <button
                           key={tab.id}
