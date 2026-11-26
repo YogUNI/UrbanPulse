@@ -3,7 +3,8 @@ import { Report } from '../types';
 import {
   HardHat, PlayCircle, CheckCircle2, Clock, Camera,
   MapPin, X, Search, Map as MapIcon,
-  Navigation, MessageSquare, Layers, ExternalLink, Sparkles
+  Navigation, MessageSquare, Layers, ExternalLink, Sparkles,
+  ChevronLeft, ChevronRight
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -46,6 +47,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
   // Map State
   const [mapScope, setMapScope] = useState<MapScope>('assigned');
   const [mobilePane, setMobilePane] = useState<MobilePane>('tasks');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -225,57 +227,63 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
       </div>
 
       {/* Main Split Workspace */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* ─── LEFT PANEL: Task Command Queue ─────────────────────────────── */}
+      <div className="flex-1 flex flex-row overflow-hidden">
+        {/* ─── LEFT PANEL: Compact Collapsible Sidebar (Matched to CitizenView) ─ */}
         <section
           className={`${
             mobilePane === 'tasks' ? 'flex' : 'hidden'
-          } lg:flex flex-col w-full lg:w-[440px] xl:w-[480px] border-r border-slate-800/90 bg-slate-950/40 flex-shrink-0 overflow-hidden`}
+          } lg:flex flex-col bg-slate-950/90 backdrop-blur-xl border-r border-slate-800/90 z-10 shadow-2xl text-white transition-all duration-300 ease-in-out overflow-hidden flex-shrink-0 ${
+            isDesktop ? (sidebarOpen ? 'w-80 xl:w-96' : 'w-0 border-r-0') : 'w-full'
+          }`}
         >
-          {/* Search & Filter Header */}
-          <div className="p-4 border-b border-slate-800/80 space-y-3 bg-slate-950/60 flex-shrink-0">
-            <div className="relative">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari tugas, kategori, atau lokasi..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 transition"
-              />
-            </div>
+          <div className={`${isDesktop ? 'w-80 xl:w-96' : 'w-full'} flex flex-col h-full`}>
+            {/* Compact Header + Search + Tabs */}
+            <div className="p-4 border-b border-slate-800/80 space-y-3 flex-shrink-0 bg-slate-950/40">
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-white text-sm flex items-center gap-1.5">
+                  <HardHat size={15} className="text-cyan-400" /> Tugas Lapangan
+                </h2>
+                <span className="text-[11px] font-bold px-2 py-0.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 rounded-full">
+                  {displayedTasks.length}
+                </span>
+              </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-              {[
-                { id: 'active' as FilterTab, label: 'Semua Aktif', count: activeTasks.length },
-                { id: 'verified' as FilterTab, label: 'Siap', count: verifiedTasks.length },
-                { id: 'in_progress' as FilterTab, label: 'Dikerjakan', count: inProgressTasks.length },
-                { id: 'done' as FilterTab, label: 'Selesai', count: doneTasks.length },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setFilterTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                    filterTab === tab.id
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                      : 'bg-slate-900/70 text-slate-400 border border-slate-800/80 hover:text-slate-200'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${
-                      filterTab === tab.id ? 'bg-cyan-500/30 text-cyan-200' : 'bg-slate-800 text-slate-400'
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari tugas atau lokasi..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 transition"
+                />
+              </div>
+
+              <div className="flex bg-slate-900/90 p-1 rounded-xl text-[11px] font-bold border border-slate-800 gap-1">
+                {[
+                  { id: 'active' as FilterTab, label: 'Aktif', count: activeTasks.length },
+                  { id: 'verified' as FilterTab, label: 'Siap', count: verifiedTasks.length },
+                  { id: 'in_progress' as FilterTab, label: 'Proses', count: inProgressTasks.length },
+                  { id: 'done' as FilterTab, label: 'Selesai', count: doneTasks.length },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setFilterTab(tab.id)}
+                    className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                      filterTab === tab.id
+                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-xs'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
                     }`}
                   >
-                    {tab.count}
-                  </span>
-                </button>
-              ))}
+                    <span>{tab.label}</span>
+                    <span className="text-[10px] opacity-80 font-mono">{tab.count}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Task Cards List */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+            {/* Task Cards List */}
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
             {fetching ? (
               <div className="flex flex-col items-center justify-center h-60 gap-3 text-slate-400">
                 <HardHat size={34} className="animate-pulse text-cyan-500/50" />
@@ -421,6 +429,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
                 );
               })
             )}
+            </div>
           </div>
         </section>
 
@@ -428,9 +437,9 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
         <section
           className={`${
             mobilePane === 'map' ? 'flex' : 'hidden'
-          } lg:flex flex-1 flex-col overflow-hidden bg-slate-950`}
+          } lg:flex flex-1 min-w-0 flex-col overflow-hidden bg-slate-950 relative`}
         >
-          {/* Dedicated Non-Overlapping Map Control Bar */}
+          {/* Dedicated Non-Overlapping Map Control Bar (Foto 3 - Preserved) */}
           <div className="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
             <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold">
               <MapIcon size={15} className="text-cyan-400" />
@@ -467,8 +476,21 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
             </div>
           </div>
 
-          {/* Map Canvas — Clean, Unobstructed */}
+          {/* Map Canvas with Sidebar Toggle */}
           <div className="flex-1 w-full min-h-[320px] relative">
+            {/* Desktop Collapsible Sidebar Toggle (Matched to CitizenView) */}
+            <button
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="hidden lg:flex absolute left-2 top-1/2 -translate-y-1/2 z-[450] w-7 h-14 bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white rounded-r-xl shadow-xl items-center justify-center cursor-pointer hover:bg-slate-800 transition backdrop-blur-md"
+              title={sidebarOpen ? 'Sembunyikan sidebar' : 'Tampilkan sidebar'}
+            >
+              {sidebarOpen ? (
+                <ChevronLeft size={14} className="text-slate-300" />
+              ) : (
+                <ChevronRight size={14} className="text-slate-300" />
+              )}
+            </button>
+
             <div className="absolute inset-0 z-10">
               {(isDesktop || mobilePane === 'map') && (
                 <InteractiveMap
