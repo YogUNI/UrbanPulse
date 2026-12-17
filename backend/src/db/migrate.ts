@@ -33,5 +33,8 @@ export async function runMigrations() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runMigrations()
     .then(() => process.exit(0))
-    .catch(() => process.exit(1));
+    .catch((err) => {
+      console.error('❌ Migrasi gagal:', err?.message || err);
+      process.exit(1);
+    });
 }

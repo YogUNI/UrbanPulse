@@ -143,5 +143,8 @@ export async function seedDatabase() {
 if (process.argv[1]?.includes('seed')) {
   seedDatabase()
     .then(() => process.exit(0))
-    .catch(() => process.exit(1));
+    .catch((err) => {
+      console.error('❌ Seeding gagal:', err?.message || err);
+      process.exit(1);
+    });
 }
