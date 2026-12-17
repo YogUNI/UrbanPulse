@@ -42,9 +42,16 @@ html, body {
   border: 2px solid #ffffff;
 }
 
-/* Picker mode cursor */
+/* Picker mode cursor & click-through overlays/markers */
 .leaflet-container.picker-active {
   cursor: crosshair !important;
+}
+
+.leaflet-container.picker-active .leaflet-overlay-pane,
+.leaflet-container.picker-active .leaflet-overlay-pane *,
+.leaflet-container.picker-active .leaflet-marker-pane,
+.leaflet-container.picker-active .leaflet-marker-pane * {
+  pointer-events: none !important;
 }
 
 /* User GPS Radar Animation */

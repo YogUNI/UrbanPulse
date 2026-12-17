@@ -123,13 +123,20 @@ const LocationPicker: React.FC<{
   pickerMode: boolean;
   onCoordSelect?: (coord: { lat: number; lng: number }) => void;
 }> = ({ pickerMode, onCoordSelect }) => {
-  useMapEvents({
+  const map = useMapEvents({
     click(e) {
       if (pickerMode && onCoordSelect) {
         onCoordSelect({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
     },
   });
+
+  useEffect(() => {
+    if (pickerMode) {
+      map.closePopup();
+    }
+  }, [pickerMode, map]);
+
   return null;
 };
 
@@ -643,7 +650,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           hotspots.map((hs) => {
             if (!hs?.center || !isValidCoord(hs.center.lat, hs.center.lng)) return null;
             return (
-            <React.Fragment key={hs.cluster_id}>
+            <React.Fragment key={`${hs.cluster_id}-${pickerMode ? 'p' : 'v'}`}>
               {/* Outer Pulsing Threat Zone */}
               <Circle
                 center={[hs.center.lat, hs.center.lng]}
