@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, Polygon, Polyline, Pane, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
@@ -621,25 +621,28 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </>
         )}
 
-        {/* ── AI Gaussian KDE Heatmap Layer ── */}
-        {showHeatmap &&
-          heatmapPoints.map((pt, idx) => {
-            if (!isValidCoord(pt.lat, pt.lng)) return null;
-            const color = pt.intensity >= 0.7 ? '#ef4444' : pt.intensity >= 0.45 ? '#f97316' : '#eab308';
-            return (
-              <Circle
-                key={`hm-${idx}`}
-                center={[pt.lat, pt.lng]}
-                radius={280 + pt.intensity * 320}
-                interactive={false}
-                pathOptions={{
-                  stroke: false,
-                  fillColor: color,
-                  fillOpacity: Math.min(0.45, 0.14 + pt.intensity * 0.3),
-                }}
-              />
-            );
-          })}
+        {/* ── AI Gaussian KDE Heatmap Layer (Blurred Smooth Thermal Pane) ── */}
+        {showHeatmap && (
+          <Pane name="heatmapPane" className="leaflet-heatmap-pane" style={{ zIndex: 350 }}>
+            {heatmapPoints.map((pt, idx) => {
+              if (!isValidCoord(pt.lat, pt.lng)) return null;
+              const color = pt.intensity >= 0.7 ? '#ef4444' : pt.intensity >= 0.45 ? '#f97316' : '#facc15';
+              return (
+                <Circle
+                  key={`hm-${idx}`}
+                  center={[pt.lat, pt.lng]}
+                  radius={160 + pt.intensity * 190}
+                  interactive={false}
+                  pathOptions={{
+                    stroke: false,
+                    fillColor: color,
+                    fillOpacity: Math.min(0.75, 0.25 + pt.intensity * 0.5),
+                  }}
+                />
+              );
+            })}
+          </Pane>
+        )}
 
         {/* ── Officer Optimized Route Polyline (TSP) ── */}
         {Array.isArray(routePath) && routePath.length >= 2 && (
@@ -742,6 +745,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   weight: 2,
                 }}
               />
+
+              {/* Convex Hull Polygon Boundary (Clean subtle perimeter inside enclosing circle) */}
+              {Array.isArray((hs as any).boundary_polygon) && (hs as any).boundary_polygon.length >= 3 && (
+                <Polygon
+                  positions={(hs as any).boundary_polygon}
+                  interactive={false}
+                  pathOptions={{
+                    color: '#ef4444',
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.08,
+                    weight: 1.5,
+                    opacity: 0.7,
+                  }}
+                />
+              )}
             </React.Fragment>
             );
           })}

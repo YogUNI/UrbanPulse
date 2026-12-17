@@ -36,7 +36,7 @@ def generate_spatial_heatmap(reports=None, grid_resolution=25):
 
     values = np.vstack([lats, lngs])
     try:
-        kde = gaussian_kde(values, bw_method='scott')
+        kde = gaussian_kde(values, bw_method=0.28)
     except Exception:
         # If singular covariance, return raw points with normalized confirmation weights
         pts = [
@@ -63,10 +63,10 @@ def generate_spatial_heatmap(reports=None, grid_resolution=25):
     d_max = densities.max()
     norm_densities = (densities / d_max) if d_max > 0 else densities
 
-    # Filter out very low noise points (< 0.1) to keep payload light for 120 FPS frontend rendering
+    # Filter out low-density background points so heat focuses around actual clusters
     grid_points = []
     for lat, lng, d in zip(grid_coords[0], grid_coords[1], norm_densities):
-        if d >= 0.12:
+        if d >= 0.25:
             grid_points.append({
                 "lat": round(float(lat), 6),
                 "lng": round(float(lng), 6),
