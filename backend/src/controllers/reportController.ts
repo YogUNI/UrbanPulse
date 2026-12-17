@@ -2,7 +2,48 @@ import { Request, Response } from 'express';
 import { pool } from '../db/index.js';
 import { ReportService } from '../services/reportService.js';
 import { NotificationService } from '../services/notificationService.js';
+import { PythonService } from '../services/pythonService.js';
+import { SpatialFallback } from '../services/spatialFallback.js';
 import { ReportStatus } from '../types/index.js';
+
+let hotspotJobRunning = false;
+let hotspotJobQueued = false;
+
+/**
+ * Menjalankan ulang kalkulasi Zona Hotspot otomatis secara asinkron dengan aturan tetap:
+ * radius maks 1.0 km, minimal 5 laporan aktif (di luar selesai & ditolak).
+ */
+function triggerAutoHotspotUpdate(): void {
+  if (hotspotJobRunning) {
+    hotspotJobQueued = true;
+    return;
+  }
+  hotspotJobRunning = true;
+  const payload = {
+    eps_km: 1.0,
+    min_samples: 5,
+    group_by: 'spatial' as const,
+    save_to_db: true,
+  };
+
+  void (async () => {
+    try {
+      await PythonService.cluster(payload);
+    } catch {
+      try {
+        await SpatialFallback.cluster(payload);
+      } catch (err) {
+        console.warn('[AutoHotspot] Gagal memperbarui zona hotspot otomatis:', err);
+      }
+    } finally {
+      hotspotJobRunning = false;
+      if (hotspotJobQueued) {
+        hotspotJobQueued = false;
+        triggerAutoHotspotUpdate();
+      }
+    }
+  })();
+}
 
 export class ReportController {
   /**
@@ -117,6 +158,7 @@ export class ReportController {
       }
 
       await client.query('COMMIT');
+      triggerAutoHotspotUpdate();
 
       res.status(201).json({
         success: true,
@@ -414,6 +456,7 @@ export class ReportController {
       }
 
       await pool.query('DELETE FROM reports WHERE id = $1', [id]);
+      triggerAutoHotspotUpdate();
       res.json({ success: true, data: { message: 'Laporan berhasil dihapus' }, error: null });
     } catch (error: any) {
       res.status(500).json({ success: false, data: null, error: error.message });
@@ -616,6 +659,7 @@ export class ReportController {
       await ReportService.recordStatusHistory(client, id, 'rejected', adminId, `Ditolak Admin: ${reason}`);
 
       await client.query('COMMIT');
+      triggerAutoHotspotUpdate();
 
       // 🔔 Trigger in-app notification
       NotificationService.send({
@@ -812,6 +856,9 @@ export class ReportController {
       await ReportService.recordStatusHistory(client, id, targetStatus, officerId, notes || null);
 
       await client.query('COMMIT');
+      if (targetStatus === 'resolved') {
+        triggerAutoHotspotUpdate();
+      }
 
       // 🔔 Trigger in-app notifications
       if (targetStatus === 'in_progress') {

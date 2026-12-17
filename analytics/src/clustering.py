@@ -18,13 +18,19 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def _extract_area_name(description: str) -> str:
-    """Extracts Kelurahan/Kecamatan from '[Lokasi: Jalan ..., Kelurahan, Kota]' or '[Lokasi: Kelurahan, Kota]'."""
+    """Extracts Kelurahan / Kecamatan cleanly from '[Lokasi: ...]'."""
     if not description:
         return "Wilayah Sekitar"
     m = re.search(r"\[Lokasi:?\s*([^\]]+)\]", description, flags=re.IGNORECASE)
     if not m:
         return "Wilayah Sekitar"
     parts = [p.strip() for p in m.group(1).split(",") if p.strip()]
+    kel = next((p for p in parts if p.lower().startswith("kel.")), None)
+    kec = next((p for p in parts if p.lower().startswith("kec.")), None)
+    if kel and kec:
+        return f"{kel}, {kec}"
+    if kel or kec:
+        return kel or kec
     if len(parts) >= 3:
         return parts[-2]
     if len(parts) == 2:

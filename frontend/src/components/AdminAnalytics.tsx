@@ -43,11 +43,8 @@ export const AdminAnalytics: React.FC = () => {
   const [regions, setRegions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // AI Spatial & Hotspot Engine State
+  // AI Spatial & Hotspot Engine State (aturan otomatis tetap: maks 1 km, min 5 aktif)
   const [aiStatus, setAiStatus] = useState<string>('checking');
-  const [epsKm, setEpsKm] = useState<number>(1.0);
-  const [minSamples, setMinSamples] = useState<number>(5);
-  const [groupBy, setGroupBy] = useState<'spatial' | 'region'>('spatial');
   const [clusteringLoading, setClusteringLoading] = useState(false);
   const [hotspotResult, setHotspotResult] = useState<any>(null);
 
@@ -99,9 +96,9 @@ export const AdminAnalytics: React.FC = () => {
     setClusteringLoading(true);
     try {
       const res = await api.post('/analytics/ai/cluster', {
-        eps_km: epsKm,
-        min_samples: minSamples,
-        group_by: groupBy,
+        eps_km: 1.0,
+        min_samples: 5,
+        group_by: 'spatial',
         save_to_db: true,
       });
       if (res.data.success) {
@@ -109,8 +106,8 @@ export const AdminAnalytics: React.FC = () => {
         const count = res.data.data?.total_clusters ?? res.data.data?.hotspots?.length ?? 0;
         showToast(
           count > 0
-            ? `Berhasil! ${count} Zona Hotspot DBSCAN terbentuk dan tersimpan ke database.`
-            : 'Analisis selesai, belum ada klaster hotspot terbentuk dengan parameter ini.',
+            ? `Berhasil! ${count} Zona Hotspot otomatis diperbarui dan tersimpan ke peta.`
+            : 'Sinkronisasi selesai: belum ada area dengan minimal 5 laporan aktif dalam radius 1 km.',
           count > 0 ? 'success' : 'info'
         );
       }
@@ -413,8 +410,8 @@ export const AdminAnalytics: React.FC = () => {
                 <Flame size={18} />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white">Generator Zona Hotspot (DBSCAN)</h4>
-                <p className="text-[11px] text-slate-400">Hitung klaster rawan masalah kota &amp; simpan ke peta publik</p>
+                <h4 className="text-sm font-bold text-white">Zona Hotspot Otomatis (DBSCAN)</h4>
+                <p className="text-[11px] text-slate-400">Terbentuk otomatis dari laporan aktif &amp; tersinkron ke peta publik</p>
               </div>
             </div>
             <span
@@ -429,53 +426,30 @@ export const AdminAnalytics: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Pengelompokan</label>
-              <select
-                value={groupBy}
-                onChange={(e) => setGroupBy(e.target.value as 'spatial' | 'region')}
-                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
-              >
-                <option value="spatial">Radius (1 km)</option>
-                <option value="region">Kelurahan / Kec.</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius Maks.</label>
-              <select
-                value={epsKm}
-                onChange={(e) => setEpsKm(Number(e.target.value))}
-                disabled={groupBy === 'region'}
-                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400 disabled:opacity-50"
-              >
-                <option value={0.5}>0.5 km (Ketat)</option>
-                <option value={1.0}>1.0 km (Maks)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan</label>
-              <select
-                value={minSamples}
-                onChange={(e) => setMinSamples(Number(e.target.value))}
-                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
-              >
-                <option value={5}>5 Laporan</option>
-                <option value={7}>7 Laporan</option>
-                <option value={10}>10 Laporan</option>
-              </select>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/90">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/25 font-semibold">
+                Radius Maks. 1 km
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 font-semibold">
+                Min. 5 Laporan Aktif
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-semibold">
+                Exclude Selesai &amp; Ditolak
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/25 font-semibold">
+                Label Kel. / Kec. Otomatis
+              </span>
             </div>
 
             <button
               type="button"
               onClick={handleRunClustering}
               disabled={clusteringLoading}
-              className="py-2 px-3 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition"
+              className="py-2 px-3.5 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition flex-shrink-0"
             >
               {clusteringLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-              <span>{clusteringLoading ? 'Menghitung...' : 'Hitung Hotspot'}</span>
+              <span>{clusteringLoading ? 'Menyinkronkan...' : 'Perbarui Zona'}</span>
             </button>
           </div>
 
@@ -527,7 +501,7 @@ export const AdminAnalytics: React.FC = () => {
             </div>
           ) : (
             <div className="p-5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center text-xs text-slate-400">
-              Belum ada data klaster hotspot tersimpan. Klik <strong className="text-rose-400">Hitung Hotspot</strong> untuk membentuk zona rawan pada peta.
+              Belum ada Zona Hotspot aktif yang memenuhi syarat otomatis (min. 5 laporan aktif dalam radius 1 km). Klik <strong className="text-rose-400">Perbarui Zona</strong> jika ingin menyinkronkan ulang.
             </div>
           )}
         </div>

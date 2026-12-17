@@ -111,6 +111,10 @@ function extractAreaName(description: string): string {
   const m = description.match(/\[Lokasi:?\s*([^\]]+)\]/i);
   if (!m) return 'Wilayah Sekitar';
   const parts = m[1].split(',').map((p) => p.trim()).filter(Boolean);
+  const kel = parts.find((p) => p.toLowerCase().startsWith('kel.'));
+  const kec = parts.find((p) => p.toLowerCase().startsWith('kec.'));
+  if (kel && kec) return `${kel}, ${kec}`;
+  if (kel || kec) return (kel || kec)!;
   if (parts.length >= 3) return parts[parts.length - 2];
   if (parts.length === 2) return parts[0];
   return parts[0] || 'Wilayah Sekitar';

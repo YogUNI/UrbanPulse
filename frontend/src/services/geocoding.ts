@@ -27,12 +27,18 @@ export async function reverseGeocode(lat: number, lng: number): Promise<GeocodeA
     const data = await response.json();
     const addr = data.address || {};
 
-    // Bangun nama jalan ringkas yang enak dibaca warga
+    // Bangun nama jalan & wilayah ringkas (Kelurahan + Kecamatan/Kota) yang akurat
     const road = addr.road || addr.pedestrian || addr.footway || addr.path;
-    const suburb = addr.suburb || addr.neighbourhood || addr.village || addr.quarter;
-    const city = addr.city || addr.city_district || addr.county || addr.state_district;
+    const kelurahan = addr.suburb || addr.village || addr.neighbourhood || addr.quarter;
+    const kecamatan = addr.city_district || addr.subdistrict;
+    const city = addr.city || addr.county || addr.state_district;
 
-    let concise = [road, suburb, city].filter(Boolean).join(', ');
+    const areaLabel =
+      kelurahan && kecamatan && kelurahan !== kecamatan
+        ? `Kel. ${kelurahan}, Kec. ${kecamatan}`
+        : kelurahan || kecamatan;
+
+    let concise = [road, areaLabel, city].filter(Boolean).join(', ');
     if (!concise) {
       concise = data.display_name?.split(',').slice(0, 3).join(',') || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     }
@@ -41,7 +47,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<GeocodeA
       displayName: concise,
       road: addr.road,
       neighbourhood: addr.neighbourhood,
-      suburb: addr.suburb,
+      suburb: areaLabel || addr.suburb,
       city: addr.city || addr.county,
       state: addr.state,
       postcode: addr.postcode,
