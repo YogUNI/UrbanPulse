@@ -1024,29 +1024,29 @@ const MapSymbolGuide: React.FC<{ hasBottomRightFab: boolean }> = ({ hasBottomRig
       <div className="space-y-1.5 text-[10px] leading-tight text-slate-600">
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-dashed border-red-600 bg-red-500/15 flex-shrink-0" />
-          <span><strong className="text-slate-800">Zona Hotspot:</strong> maks. 1 km, min. 5 aktif</span>
+          <span><strong className="text-slate-800">Zona Hotspot:</strong> Area rawan kepadatan laporan</span>
         </div>
 
         <div className="flex items-center gap-2">
           <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true">
             <polygon points="8,2 14,13 2,13" fill="rgba(239,68,68,0.14)" stroke="#ef4444" strokeWidth="1.6" strokeLinejoin="round" />
           </svg>
-          <span><strong className="text-slate-800">Poligon:</strong> area sebaran laporan zona</span>
+          <span><strong className="text-slate-800">Poligon:</strong> Batas sebaran laporan di zona</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-red-700/85 border border-red-900 flex-shrink-0" />
-          <span><strong className="text-slate-800">Pusat Zona:</strong> titik tengah klaster</span>
+          <span><strong className="text-slate-800">Pusat Zona:</strong> Titik tengah area rawan</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-yellow-400 via-orange-500 to-red-500 flex-shrink-0" />
-          <span><strong className="text-slate-800">Heatmap AI:</strong> tingkat kepadatan</span>
+          <span><strong className="text-slate-800">Heatmap AI:</strong> Tingkat kepadatan masalah</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-dashed border-blue-600 bg-blue-500/15 flex-shrink-0" />
-          <span><strong className="text-slate-800">Buffer 50m:</strong> batas anti-duplikat (+1)</span>
+          <span><strong className="text-slate-800">Buffer 50m:</strong> Batas penggabungan duplikat</span>
         </div>
       </div>
 
