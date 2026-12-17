@@ -50,7 +50,7 @@ def save_analytics_result(region: str, payload: dict, period_days: int = 30):
         cur = conn.cursor(cursor_factory=RealDictCursor)
         query = """
             INSERT INTO analytics_results (region, period_start, period_end, value_json)
-            VALUES (%s, CURRENT_DATE - INTERVAL '%s days', CURRENT_DATE, %s)
+            VALUES (%s, (CURRENT_DATE - (%s * INTERVAL '1 day'))::date, CURRENT_DATE, %s)
             RETURNING id, computed_at;
         """
         cur.execute(query, (region, period_days, json.dumps(payload)))

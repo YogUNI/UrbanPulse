@@ -4,7 +4,7 @@ import {
   HardHat, PlayCircle, CheckCircle2, Clock, Camera,
   MapPin, X, Search, Map as MapIcon,
   Navigation, MessageSquare, Layers, ExternalLink, Sparkles,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Route as RouteIcon, Loader2
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -64,6 +64,10 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
 
   // Discussion Modal
   const [discussionReport, setDiscussionReport] = useState<Report | null>(null);
+
+  // TSP Route Optimizer State
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeResult, setRouteResult] = useState<any>(null);
 
   // Resolve Modal State
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
@@ -156,6 +160,55 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
     showToast('Koordinat lokasi tugas tidak tersedia.', 'warning');
   };
 
+  const handleOptimizeRoute = async () => {
+    const validStops = activeTasks
+      .filter((t) => Array.isArray(t.location?.coordinates) && t.location.coordinates.length >= 2)
+      .map((t) => ({
+        id: t.id,
+        title: t.title,
+        lat: Number(t.location!.coordinates[1]),
+        lng: Number(t.location!.coordinates[0]),
+        category: t.category_name || 'Umum',
+      }))
+      .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+
+    if (validStops.length === 0) {
+      showToast('Tidak ada tugas aktif dengan koordinat valid untuk dioptimasi rutenya.', 'info');
+      return;
+    }
+
+    setRouteLoading(true);
+    const runOptimization = async (startLat: number, startLng: number, startName: string) => {
+      try {
+        const res = await api.post('/analytics/ai/optimize-route', {
+          start_location: { lat: startLat, lng: startLng, name: startName },
+          stops: validStops,
+        });
+        if (res.data.success) {
+          setRouteResult(res.data.data);
+          showToast(
+            `Rute optimal siap! Total jarak ${res.data.data.total_distance_km} km (${res.data.data.total_stops} titik).`,
+            'success'
+          );
+        }
+      } catch (err: any) {
+        showToast(err.response?.data?.error || 'Gagal menghitung rute optimal', 'error');
+      } finally {
+        setRouteLoading(false);
+      }
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => runOptimization(pos.coords.latitude, pos.coords.longitude, 'Lokasi GPS Anda'),
+        () => runOptimization(-6.2088, 106.8456, 'Posko Pusat Jakarta'),
+        { timeout: 4000 }
+      );
+    } else {
+      runOptimization(-6.2088, 106.8456, 'Posko Pusat Jakarta');
+    }
+  };
+
   // ── Computed Lists ─────────────────────────────────────────────────────────
   const verifiedTasks = useMemo(
     () => assignedReports.filter((r) => r.status === 'verified'),
@@ -239,13 +292,25 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
           <div className={`${isDesktop ? 'w-80 xl:w-96' : 'w-full'} flex flex-col h-full`}>
             {/* Compact Header + Search + Tabs */}
             <div className="p-4 border-b border-slate-800/80 space-y-3 flex-shrink-0 bg-slate-950/40">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-white text-sm flex items-center gap-1.5">
                   <HardHat size={15} className="text-cyan-400" /> Tugas Lapangan
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 rounded-full">
-                  {displayedTasks.length}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleOptimizeRoute}
+                    disabled={routeLoading || activeTasks.length === 0}
+                    className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 transition"
+                    title="Hitung urutan rute terdekat antar tugas aktif (TSP AI)"
+                  >
+                    {routeLoading ? <Loader2 size={11} className="animate-spin" /> : <RouteIcon size={11} />}
+                    <span>Rute AI</span>
+                  </button>
+                  <span className="text-[11px] font-bold px-2 py-0.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 rounded-full">
+                    {displayedTasks.length}
+                  </span>
+                </div>
               </div>
 
               <div className="relative">
@@ -284,6 +349,55 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
 
             {/* Task Cards List */}
             <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+            {/* Optimized Route Itinerary Drawer */}
+            {routeResult && (
+              <div className="p-3.5 rounded-2xl bg-cyan-950/35 border border-cyan-500/35 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                    <RouteIcon size={14} /> Rute Optimal Lapangan (AI)
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRouteResult(null)}
+                    className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                    title="Tutup Rute"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 text-[10px] font-mono text-slate-300 bg-slate-950/70 px-2.5 py-1.5 rounded-xl border border-slate-800">
+                  <span>Jarak: <strong className="text-cyan-300">{routeResult.total_distance_km} km</strong></span>
+                  <span>Estimasi: <strong className="text-emerald-300">{routeResult.total_estimated_duration_minutes} mnt</strong></span>
+                </div>
+
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  {routeResult.ordered_itinerary?.map((step: any) => (
+                    <button
+                      key={`${step.step}-${step.id}`}
+                      type="button"
+                      onClick={() => {
+                        if (step.location?.lat && step.location?.lng) {
+                          setTargetLocation({ lat: step.location.lat, lng: step.location.lng, zoom: 17 });
+                          setMobilePane('map');
+                        }
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 flex items-center justify-between gap-2 text-[11px] cursor-pointer transition"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold text-[10px] flex items-center justify-center flex-shrink-0">
+                          {step.step}
+                        </span>
+                        <span className="text-slate-200 font-semibold truncate">{step.title}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 flex-shrink-0">
+                        {step.step === 1 ? 'Start' : `+${step.leg_distance_km} km`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {fetching ? (
               <div className="flex flex-col items-center justify-center h-60 gap-3 text-slate-400">
                 <HardHat size={34} className="animate-pulse text-cyan-500/50" />
@@ -496,6 +610,7 @@ export const OfficerView: React.FC<OfficerViewProps> = ({ reports, onRefresh }) 
                 <InteractiveMap
                   reports={mapReports}
                   targetLocation={targetLocation}
+                  routePath={routeResult?.ordered_itinerary?.map((s: any) => s.location).filter(Boolean)}
                   onSelectReport={(rep) => setFocusedTaskId(rep.id)}
                   onRefreshReports={() => {
                     fetchAssigned();

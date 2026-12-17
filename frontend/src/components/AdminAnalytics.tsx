@@ -12,8 +12,9 @@ import {
   Cell,
   Legend,
 } from 'recharts';
-import { TrendingUp, PieChart as PieIcon, Clock, Activity, CheckCircle2, AlertCircle, Wrench } from 'lucide-react';
+import { TrendingUp, PieChart as PieIcon, Clock, Activity, CheckCircle2, AlertCircle, Wrench, Flame, Sparkles, ShieldAlert, Cpu, Loader2, MapPin } from 'lucide-react';
 import api from '../services/api';
+import { useToast } from '../context/ToastContext';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: '#f43f5e',
@@ -36,22 +37,54 @@ const STATUS_LABELS: Record<string, string> = {
 const PIE_COLORS = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#f43f5e', '#06b6d4', '#fb923c', '#ec4899'];
 
 export const AdminAnalytics: React.FC = () => {
+  const { showToast } = useToast();
   const [summary, setSummary] = useState<any>(null);
   const [trends, setTrends] = useState<any[]>([]);
   const [regions, setRegions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // AI Spatial & Hotspot Engine State
+  const [aiStatus, setAiStatus] = useState<string>('checking');
+  const [epsKm, setEpsKm] = useState<number>(1.0);
+  const [minSamples, setMinSamples] = useState<number>(1);
+  const [clusteringLoading, setClusteringLoading] = useState(false);
+  const [hotspotResult, setHotspotResult] = useState<any>(null);
+
+  // Risk Predictor State
+  const [riskLat, setRiskLat] = useState<string>('-6.2088');
+  const [riskLng, setRiskLng] = useState<string>('106.8456');
+  const [riskWeight, setRiskWeight] = useState<number>(4);
+  const [riskLoading, setRiskLoading] = useState(false);
+  const [riskResult, setRiskResult] = useState<any>(null);
+
+  const loadHotspots = async () => {
+    try {
+      const res = await api.get('/analytics/hotspots');
+      if (res.data.success && res.data.data?.length > 0) {
+        setHotspotResult({
+          ...res.data.data[0].value_json,
+          computed_at: res.data.data[0].computed_at,
+        });
+      }
+    } catch {
+      // Ignore if empty
+    }
+  };
+
   useEffect(() => {
     const fetchAll = async () => {
       try {
-        const [summaryRes, trendsRes, regionsRes] = await Promise.all([
+        const [summaryRes, trendsRes, regionsRes, healthRes] = await Promise.all([
           api.get('/analytics/summary'),
           api.get('/analytics/trends'),
           api.get('/analytics/regions'),
+          api.get('/analytics/ai/health').catch(() => ({ data: { success: false, data: { status: 'fallback_only' } } })),
         ]);
         if (summaryRes.data.success) setSummary(summaryRes.data.data);
         if (trendsRes.data.success) setTrends(trendsRes.data.data);
         if (regionsRes.data.success) setRegions(regionsRes.data.data);
+        setAiStatus(healthRes.data?.data?.status === 'online' ? 'online' : 'fallback_only');
+        await loadHotspots();
       } catch (err) {
         console.error('Failed to load analytics', err);
       } finally {
@@ -60,6 +93,56 @@ export const AdminAnalytics: React.FC = () => {
     };
     fetchAll();
   }, []);
+
+  const handleRunClustering = async () => {
+    setClusteringLoading(true);
+    try {
+      const res = await api.post('/analytics/ai/cluster', {
+        eps_km: epsKm,
+        min_samples: minSamples,
+        save_to_db: true,
+      });
+      if (res.data.success) {
+        setHotspotResult({ ...res.data.data, computed_at: new Date().toISOString() });
+        const count = res.data.data?.total_clusters ?? res.data.data?.hotspots?.length ?? 0;
+        showToast(
+          count > 0
+            ? `Berhasil! ${count} Zona Hotspot DBSCAN terbentuk dan tersimpan ke database.`
+            : 'Analisis selesai, belum ada klaster hotspot terbentuk dengan parameter ini.',
+          count > 0 ? 'success' : 'info'
+        );
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal menjalankan clustering hotspot', 'error');
+    } finally {
+      setClusteringLoading(false);
+    }
+  };
+
+  const handlePredictRisk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const latNum = Number(riskLat);
+    const lngNum = Number(riskLng);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+      showToast('Masukkan koordinat latitude dan longitude yang valid.', 'warning');
+      return;
+    }
+    setRiskLoading(true);
+    try {
+      const res = await api.post('/analytics/ai/predict-risk', {
+        latitude: latNum,
+        longitude: lngNum,
+        category_weight: riskWeight,
+      });
+      if (res.data.success) {
+        setRiskResult(res.data.data);
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal memprediksi risiko spasial', 'error');
+    } finally {
+      setRiskLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -313,6 +396,194 @@ export const AdminAnalytics: React.FC = () => {
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── AI Spatial Engine: DBSCAN Hotspot Generator & Risk Predictor ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* 1. DBSCAN Hotspot Clustering Generator */}
+        <div className="bg-slate-900/60 border border-rose-500/25 rounded-2xl p-5 shadow-xl backdrop-blur-md space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                <Flame size={18} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Generator Zona Hotspot (DBSCAN)</h4>
+                <p className="text-[11px] text-slate-400">Hitung klaster rawan masalah kota &amp; simpan ke peta publik</p>
+              </div>
+            </div>
+            <span
+              className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${
+                aiStatus === 'online'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+              }`}
+            >
+              <Cpu size={11} />
+              {aiStatus === 'online' ? 'Python AI: ONLINE' : 'Local PostGIS Engine'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius (km)</label>
+              <select
+                value={epsKm}
+                onChange={(e) => setEpsKm(Number(e.target.value))}
+                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
+              >
+                <option value={0.5}>0.5 km (Ketat)</option>
+                <option value={1.0}>1.0 km (Standar)</option>
+                <option value={2.0}>2.0 km (Luas)</option>
+                <option value={5.0}>5.0 km (Regional)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan</label>
+              <select
+                value={minSamples}
+                onChange={(e) => setMinSamples(Number(e.target.value))}
+                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
+              >
+                <option value={1}>1 Laporan</option>
+                <option value={2}>2 Laporan</option>
+                <option value={3}>3 Laporan</option>
+                <option value={5}>5 Laporan</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRunClustering}
+              disabled={clusteringLoading}
+              className="col-span-2 sm:col-span-1 py-2 px-3 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              {clusteringLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              <span>{clusteringLoading ? 'Menghitung...' : 'Hitung Hotspot'}</span>
+            </button>
+          </div>
+
+          {/* Hotspot Results List */}
+          {hotspotResult?.hotspots?.length > 0 ? (
+            <div className="space-y-2 max-h-52 overflow-y-auto pr-1 pt-1">
+              {hotspotResult.hotspots.map((hs: any, idx: number) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-rose-400">Hotspot #{(hs.cluster_id ?? idx) + 1}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">
+                        {hs.urgency_level}
+                      </span>
+                    </div>
+                    <div className="text-slate-200 font-semibold truncate mt-0.5">{hs.dominant_category}</div>
+                    <div className="text-[10px] font-mono text-slate-500 flex items-center gap-1 mt-0.5">
+                      <MapPin size={10} /> {hs.center?.lat}, {hs.center?.lng}
+                    </div>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <div className="font-black text-white text-sm">{hs.report_count} <span className="text-[10px] font-normal text-slate-400">lpr</span></div>
+                    <div className="text-[10px] text-amber-400 font-mono">👍 {hs.total_confirmations}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center text-xs text-slate-400">
+              Belum ada data klaster hotspot tersimpan. Klik <strong className="text-rose-400">Hitung Hotspot</strong> untuk membentuk zona rawan pada peta.
+            </div>
+          )}
+        </div>
+
+        {/* 2. Spatial Risk Predictor (Random Forest) */}
+        <div className="bg-slate-900/60 border border-cyan-500/25 rounded-2xl p-5 shadow-xl backdrop-blur-md space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <ShieldAlert size={18} />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">Prediksi Risiko Wilayah (AI)</h4>
+              <p className="text-[11px] text-slate-400">Evaluasi tingkat kerawanan koordinat berdasarkan kepadatan laporan</p>
+            </div>
+          </div>
+
+          <form onSubmit={handlePredictRisk} className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Latitude</label>
+              <input
+                type="text"
+                value={riskLat}
+                onChange={(e) => setRiskLat(e.target.value)}
+                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Longitude</label>
+              <input
+                type="text"
+                value={riskLng}
+                onChange={(e) => setRiskLng(e.target.value)}
+                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Bobot (1-5)</label>
+              <input
+                type="number"
+                min={1}
+                max={5}
+                value={riskWeight}
+                onChange={(e) => setRiskWeight(Number(e.target.value))}
+                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={riskLoading}
+              className="py-2 px-3 bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 disabled:opacity-50 text-slate-950 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              {riskLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              <span>Analisis</span>
+            </button>
+          </form>
+
+          {riskResult ? (
+            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] font-mono uppercase text-slate-400">Skor Risiko Spasial</span>
+                  <div className="text-2xl font-black text-white flex items-center gap-2">
+                    {riskResult.risk_percentage}%
+                    <span
+                      className="text-xs px-2.5 py-0.5 rounded-full font-bold"
+                      style={{
+                        backgroundColor: `${riskResult.color}22`,
+                        color: riskResult.color,
+                        border: `1px solid ${riskResult.color}55`,
+                      }}
+                    >
+                      {riskResult.risk_level}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right font-mono text-[10px] text-slate-400">
+                  <div>Radius 500m: <strong className="text-white">{riskResult.metrics?.density_radius_500m ?? 0}</strong> laporan</div>
+                  <div>Radius 1km: <strong className="text-white">{riskResult.metrics?.density_radius_1km ?? 0}</strong> laporan</div>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-300 bg-slate-900/90 p-2.5 rounded-lg border border-slate-800">
+                {riskResult.recommendation}
+              </p>
+            </div>
+          ) : (
+            <div className="p-5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center text-xs text-slate-400">
+              Masukkan koordinat lalu klik <strong className="text-cyan-400">Analisis</strong> untuk memprediksi risiko kegagalan infrastruktur di titik tersebut.
             </div>
           )}
         </div>

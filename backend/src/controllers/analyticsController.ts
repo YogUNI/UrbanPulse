@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { pool } from '../db/index.js';
 import { PythonService } from '../services/pythonService.js';
+import { SpatialFallback } from '../services/spatialFallback.js';
 
 export class AnalyticsController {
   // ──────────────────────────────────────────────────────────────────────────
@@ -111,130 +112,138 @@ export class AnalyticsController {
 
   /**
    * POST /analytics/ai/cluster
-   * Run DBSCAN spatial clustering. Optionally accepts `reports[]` in the body;
-   * if omitted, the Python service reads live data from the database.
+   * Run DBSCAN spatial clustering via Python FastAPI, with automatic local PostGIS fallback.
    * Admin only.
    */
   static async runClustering(req: Request, res: Response): Promise<void> {
+    const { eps_km, min_samples, save_to_db } = req.body ?? {};
+    const payload = {
+      eps_km: eps_km !== undefined ? Number(eps_km) : 1.0,
+      min_samples: min_samples !== undefined ? Number(min_samples) : 1,
+      save_to_db: save_to_db !== undefined ? Boolean(save_to_db) : true,
+    };
+
     try {
-      const { reports } = req.body ?? {};
-      const data = await PythonService.cluster(reports);
-      res.json({ success: true, data, error: null });
-    } catch (error: any) {
-      res.status(502).json({
-        success: false,
-        data: null,
-        error: `Python clustering service unavailable: ${error.message}`,
-      });
+      const data = await PythonService.cluster(payload);
+      res.json({ success: true, data: { ...data, engine: 'python_ai' }, error: null });
+    } catch {
+      try {
+        const fallbackData = await SpatialFallback.cluster(payload);
+        res.json({ success: true, data: { ...fallbackData, engine: 'postgis_fallback' }, error: null });
+      } catch (err: any) {
+        res.status(500).json({ success: false, data: null, error: err.message });
+      }
     }
   }
 
   /**
    * POST /analytics/ai/predict-risk
-   * Predict spatial risk score using the RandomForest model.
-   * Body: { latitude, longitude, category_weight?, confirmation_count?, reports? }
+   * Predict spatial risk score using RandomForest model (Python AI + PostGIS fallback).
    * Admin + Officer.
    */
   static async predictRisk(req: Request, res: Response): Promise<void> {
-    try {
-      const { latitude, longitude, category_weight, confirmation_count, reports } = req.body ?? {};
+    const { latitude, longitude, category_weight, confirmation_count } = req.body ?? {};
 
-      if (latitude === undefined || longitude === undefined) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: 'latitude and longitude are required',
-        });
-        return;
-      }
-
-      const data = await PythonService.predictRisk({
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-        category_weight: category_weight !== undefined ? Number(category_weight) : undefined,
-        confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : undefined,
-        reports,
-      });
-
-      res.json({ success: true, data, error: null });
-    } catch (error: any) {
-      res.status(502).json({
+    if (latitude === undefined || longitude === undefined) {
+      res.status(400).json({
         success: false,
         data: null,
-        error: `Python risk predictor unavailable: ${error.message}`,
+        error: 'latitude and longitude are required',
       });
+      return;
+    }
+
+    const payload = {
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+      category_weight: category_weight !== undefined ? Number(category_weight) : 2,
+      confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : 0,
+    };
+
+    try {
+      const data = await PythonService.predictRisk(payload);
+      res.json({ success: true, data: { ...data, engine: 'python_ai' }, error: null });
+    } catch {
+      try {
+        const fallbackData = await SpatialFallback.predictRisk(payload);
+        res.json({ success: true, data: { ...fallbackData, engine: 'postgis_fallback' }, error: null });
+      } catch (err: any) {
+        res.status(500).json({ success: false, data: null, error: err.message });
+      }
     }
   }
 
   /**
    * POST /analytics/ai/optimize-route
-   * Compute optimal officer dispatch route (TSP 2-Opt).
-   * Body: { start_location: RouteStop, stops: RouteStop[], avg_speed_kmh?, work_mins_per_stop? }
+   * Compute optimal officer dispatch route (TSP 2-Opt via Python AI + local fallback).
    * Admin + Officer.
    */
   static async optimizeRoute(req: Request, res: Response): Promise<void> {
-    try {
-      const { start_location, stops, avg_speed_kmh, work_mins_per_stop } = req.body ?? {};
+    const { start_location, stops, avg_speed_kmh, work_mins_per_stop } = req.body ?? {};
 
-      if (!start_location || !Array.isArray(stops) || stops.length === 0) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: 'start_location and a non-empty stops array are required',
-        });
-        return;
-      }
-
-      const data = await PythonService.optimizeRoute({
-        start_location,
-        stops,
-        avg_speed_kmh,
-        work_mins_per_stop,
-      });
-
-      res.json({ success: true, data, error: null });
-    } catch (error: any) {
-      res.status(502).json({
+    if (!start_location || !Array.isArray(stops) || stops.length === 0) {
+      res.status(400).json({
         success: false,
         data: null,
-        error: `Python route optimizer unavailable: ${error.message}`,
+        error: 'start_location and a non-empty stops array are required',
       });
+      return;
+    }
+
+    const payload = {
+      start_location,
+      stops,
+      avg_speed_kmh: avg_speed_kmh !== undefined ? Number(avg_speed_kmh) : 30,
+      work_mins_per_stop: work_mins_per_stop !== undefined ? Number(work_mins_per_stop) : 25,
+    };
+
+    try {
+      const data = await PythonService.optimizeRoute(payload);
+      res.json({ success: true, data: { ...data, engine: 'python_ai' }, error: null });
+    } catch {
+      try {
+        const fallbackData = SpatialFallback.optimizeRoute(payload);
+        res.json({ success: true, data: { ...fallbackData, engine: 'postgis_fallback' }, error: null });
+      } catch (err: any) {
+        res.status(500).json({ success: false, data: null, error: err.message });
+      }
     }
   }
 
   /**
    * POST /analytics/ai/classify-report
    * Classify a report's urgency, credibility, and spam likelihood.
-   * Body: { title, description?, confirmation_count?, category_name? }
    * Admin + Officer + Citizen.
    */
   static async classifyReport(req: Request, res: Response): Promise<void> {
-    try {
-      const { title, description, confirmation_count, category_name } = req.body ?? {};
+    const { title, description, confirmation_count, category_name } = req.body ?? {};
 
-      if (!title) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: 'title is required',
-        });
-        return;
-      }
-
-      const data = await PythonService.classifyReport({
-        title,
-        description,
-        confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : undefined,
-        category_name,
-      });
-
-      res.json({ success: true, data, error: null });
-    } catch (error: any) {
-      res.status(502).json({
+    if (!title) {
+      res.status(400).json({
         success: false,
         data: null,
-        error: `Python classifier unavailable: ${error.message}`,
+        error: 'title is required',
       });
+      return;
+    }
+
+    const payload = {
+      title,
+      description: description ?? '',
+      confirmation_count: confirmation_count !== undefined ? Number(confirmation_count) : 0,
+      category_name: category_name ?? 'Umum',
+    };
+
+    try {
+      const data = await PythonService.classifyReport(payload);
+      res.json({ success: true, data: { ...data, engine: 'python_ai' }, error: null });
+    } catch {
+      try {
+        const fallbackData = SpatialFallback.classifyReport(payload);
+        res.json({ success: true, data: { ...fallbackData, engine: 'postgis_fallback' }, error: null });
+      } catch (err: any) {
+        res.status(500).json({ success: false, data: null, error: err.message });
+      }
     }
   }
 
@@ -244,15 +253,17 @@ export class AnalyticsController {
    * Admin + Officer.
    */
   static async getAIHeatmap(req: Request, res: Response): Promise<void> {
+    const resolution = req.query.resolution ? Number(req.query.resolution) : 25;
     try {
-      const data = await PythonService.getHeatmap();
-      res.json({ success: true, data, error: null });
-    } catch (error: any) {
-      res.status(502).json({
-        success: false,
-        data: null,
-        error: `Python heatmap service unavailable: ${error.message}`,
-      });
+      const data = await PythonService.getHeatmap(resolution);
+      res.json({ success: true, data: { ...data, engine: 'python_ai' }, error: null });
+    } catch {
+      try {
+        const fallbackData = await SpatialFallback.getHeatmap();
+        res.json({ success: true, data: { ...fallbackData, engine: 'postgis_fallback' }, error: null });
+      } catch (err: any) {
+        res.status(500).json({ success: false, data: null, error: err.message });
+      }
     }
   }
 
@@ -266,10 +277,10 @@ export class AnalyticsController {
       const data = await PythonService.health();
       res.json({ success: true, data, error: null });
     } catch (error: any) {
-      res.status(502).json({
-        success: false,
-        data: { status: 'unreachable' },
-        error: `Python microservice unreachable: ${error.message}`,
+      res.json({
+        success: true,
+        data: { status: 'fallback_only', message: error.message },
+        error: null,
       });
     }
   }

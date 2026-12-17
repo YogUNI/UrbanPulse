@@ -32,7 +32,32 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
   const [resolvingAddress, setResolvingAddress] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [aiChecking, setAiChecking] = useState(false);
+  const [aiPreview, setAiPreview] = useState<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCheckWithAI = async () => {
+    if (!title.trim()) {
+      showToast('Isi judul laporan terlebih dahulu untuk analisis AI.', 'warning');
+      return;
+    }
+    setAiChecking(true);
+    try {
+      const catName = categories.find((c) => c.id === categoryId)?.name || 'Umum';
+      const res = await api.post('/analytics/ai/classify-report', {
+        title: title.trim(),
+        description: description.trim(),
+        category_name: catName,
+      });
+      if (res.data.success) {
+        setAiPreview(res.data.data);
+      }
+    } catch {
+      showToast('Gagal menjalankan pengecekan AI.', 'error');
+    } finally {
+      setAiChecking(false);
+    }
+  };
 
   // Fungsi kompres dan ubah foto perangkat menjadi Base64 yang ringan
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -384,23 +409,57 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
             </p>
           </div>
 
+          {/* Pre-submit AI Quality & Urgency Check */}
+          {aiPreview && (
+            <div className="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/70 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-indigo-900 flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-indigo-600" />
+                  Hasil Cek AI: Urgensi {aiPreview.urgency_level}
+                </span>
+                <span className="font-mono font-bold text-indigo-700">
+                  Kredibilitas {Math.round((aiPreview.credibility_score ?? 0) * 100)}%
+                </span>
+              </div>
+              {aiPreview.is_potential_spam ? (
+                <p className="text-rose-600 font-semibold text-[11px]">
+                  ⚠ {aiPreview.spam_reasons?.[0] || 'Tambahkan detail lokasi/kerusakan agar laporan cepat diverifikasi.'}
+                </p>
+              ) : (
+                <p className="text-slate-600 text-[11px]">{aiPreview.recommended_action}</p>
+              )}
+            </div>
+          )}
+
           {/* Tombol Aksi */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 mt-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+              onClick={handleCheckWithAI}
+              disabled={aiChecking}
+              className="px-3.5 py-2.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl cursor-pointer transition flex items-center gap-1.5 disabled:opacity-50"
             >
-              Batal
+              {aiChecking ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              <span>{aiChecking ? 'Menganalisis...' : 'Cek AI'}</span>
             </button>
-            <button
-              type="submit"
-              disabled={loading || !user}
-              className="px-6 py-2.5 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-black shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
-            >
-              {loading && <Loader2 size={16} className="animate-spin" />}
-              {loading ? 'Mengirim Laporan...' : 'Kirim Laporan Warga'}
-            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={loading || !user}
+                className="px-6 py-2.5 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-black shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
+              >
+                {loading && <Loader2 size={16} className="animate-spin" />}
+                {loading ? 'Mengirim Laporan...' : 'Kirim Laporan Warga'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

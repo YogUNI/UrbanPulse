@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, Polygon, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Layers } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Layers, Sparkles, ShieldAlert } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -235,6 +235,7 @@ interface InteractiveMapProps {
   onOpenDiscussion?: (report: Report) => void;
   onSwitchTo3D?: (coord?: { lat: number; lng: number }) => void;
   initialCenter?: { lat: number; lng: number; zoom?: number } | null;
+  routePath?: Array<{ lat: number; lng: number }>;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -248,6 +249,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onOpenDiscussion,
   onSwitchTo3D,
   initialCenter,
+  routePath,
 }) => {
   const { showToast } = useToast();
   const hasValidInitial = initialCenter && isValidCoord(initialCenter.lat, initialCenter.lng);
@@ -351,8 +353,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
   const [loadingHotspots, setLoadingHotspots] = useState(false);
 
+  // AI Spatial Heatmap state (Gaussian KDE)
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapPoints, setHeatmapPoints] = useState<Array<{ lat: number; lng: number; intensity: number }>>([]);
+  const [loadingHeatmap, setLoadingHeatmap] = useState(false);
+
+  // Per-report inline AI risk check state inside popup
+  const [riskChecks, setRiskChecks] = useState<Record<string, { risk_percentage: number; risk_level: string; color: string; recommendation: string }>>({});
+  const [riskLoadingId, setRiskLoadingId] = useState<string | null>(null);
+
   useEffect(() => {
-    if (showHotspots && hotspots.length === 0) {
+    if (showHotspots) {
       setLoadingHotspots(true);
       api.get('/analytics/hotspots')
         .then((res) => {
@@ -376,7 +387,51 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           setLoadingHotspots(false);
         });
     }
-  }, [showHotspots, hotspots.length, showToast]);
+  }, [showHotspots, showToast]);
+
+  useEffect(() => {
+    if (showHeatmap) {
+      setLoadingHeatmap(true);
+      api.get('/analytics/ai/heatmap')
+        .then((res) => {
+          const pts = res.data?.data?.grid_points || [];
+          setHeatmapPoints(pts);
+          if (pts.length > 0) {
+            showToast(`🌡️ Heatmap AI (${pts.length} titik kepadatan) aktif!`, 'info');
+          } else {
+            showToast('Belum cukup laporan untuk membuat Heatmap AI.', 'info');
+          }
+        })
+        .catch(() => {
+          showToast('Gagal memuat layer Heatmap AI', 'error');
+        })
+        .finally(() => {
+          setLoadingHeatmap(false);
+        });
+    }
+  }, [showHeatmap, showToast]);
+
+  const handleCheckReportRisk = async (report: Report) => {
+    if (!Array.isArray(report.location?.coordinates) || report.location.coordinates.length < 2) return;
+    const lng = Number(report.location.coordinates[0]);
+    const lat = Number(report.location.coordinates[1]);
+    if (!isValidCoord(lat, lng)) return;
+    setRiskLoadingId(report.id);
+    try {
+      const res = await api.post('/analytics/ai/predict-risk', {
+        latitude: lat,
+        longitude: lng,
+        confirmation_count: report.confirmation_count || 0,
+      });
+      if (res.data.success) {
+        setRiskChecks((prev) => ({ ...prev, [report.id]: res.data.data }));
+      }
+    } catch {
+      showToast('Gagal mengecek prediksi risiko AI', 'error');
+    } finally {
+      setRiskLoadingId(null);
+    }
+  };
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
@@ -546,6 +601,40 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </>
         )}
 
+        {/* ── AI Gaussian KDE Heatmap Layer ── */}
+        {showHeatmap &&
+          heatmapPoints.map((pt, idx) => {
+            if (!isValidCoord(pt.lat, pt.lng)) return null;
+            const color = pt.intensity >= 0.7 ? '#ef4444' : pt.intensity >= 0.45 ? '#f97316' : '#eab308';
+            return (
+              <Circle
+                key={`hm-${idx}`}
+                center={[pt.lat, pt.lng]}
+                radius={280 + pt.intensity * 320}
+                pathOptions={{
+                  stroke: false,
+                  fillColor: color,
+                  fillOpacity: Math.min(0.45, 0.14 + pt.intensity * 0.3),
+                }}
+              />
+            );
+          })}
+
+        {/* ── Officer Optimized Route Polyline (TSP) ── */}
+        {Array.isArray(routePath) && routePath.length >= 2 && (
+          <Polyline
+            positions={routePath
+              .filter((p) => isValidCoord(p.lat, p.lng))
+              .map((p) => [p.lat, p.lng] as [number, number])}
+            pathOptions={{
+              color: '#06b6d4',
+              weight: 4,
+              opacity: 0.9,
+              dashArray: '8 8',
+            }}
+          />
+        )}
+
         {/* ── DBSCAN Spatial Hotspot Clusters ── */}
         {showHotspots &&
           hotspots.map((hs) => {
@@ -602,6 +691,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   weight: 2,
                 }}
               />
+
+              {/* Convex Hull Polygon Boundary when >= 3 points */}
+              {Array.isArray((hs as any).boundary_polygon) && (hs as any).boundary_polygon.length >= 3 && (
+                <Polygon
+                  positions={(hs as any).boundary_polygon}
+                  pathOptions={{
+                    color: '#b91c1c',
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.1,
+                    weight: 1.5,
+                    dashArray: '3 3',
+                  }}
+                />
+              )}
             </React.Fragment>
             );
           })}
@@ -654,13 +757,38 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     <BeforeAfterGallery photoUrls={report.photo_urls} title={report.title} />
                   )}
 
+                  {/* Inline AI Risk Result if checked */}
+                  {riskChecks[report.id] && (
+                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+                      <div className="flex items-center justify-between font-bold">
+                        <span className="text-slate-600">Risiko Spasial AI:</span>
+                        <span style={{ color: riskChecks[report.id].color }}>
+                          {riskChecks[report.id].risk_percentage}% ({riskChecks[report.id].risk_level})
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 leading-snug">
+                        {riskChecks[report.id].recommendation}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Footer: confirm button + count + discussion */}
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 gap-1">
                     <span className="flex items-center gap-1 text-xs font-bold text-slate-700">
                       <ThumbsUp size={13} className="text-blue-500" />
-                      {report.confirmation_count} warga
+                      {report.confirmation_count}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 flex-wrap justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleCheckReportRisk(report)}
+                        disabled={riskLoadingId === report.id}
+                        className="px-2 py-1 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] font-bold cursor-pointer transition flex items-center gap-1"
+                        title="Cek Prediksi Risiko Wilayah (AI)"
+                      >
+                        <ShieldAlert size={11} />
+                        <span>{riskLoadingId === report.id ? '...' : 'Risiko AI'}</span>
+                      </button>
                       {onOpenDiscussion && (
                         <button
                           onClick={() => onOpenDiscussion(report)}
@@ -714,7 +842,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           ) : (
             <Flame size={16} className={showHotspots ? 'text-white' : 'text-red-500'} />
           )}
-          <span>{showHotspots ? 'Zona Hotspot: ON' : 'Zona Hotspot (DBSCAN)'}</span>
+          <span>{showHotspots ? 'Hotspot: ON' : 'Zona Hotspot'}</span>
+        </button>
+
+        {/* AI Heatmap Toggle */}
+        <button
+          onClick={() => setShowHeatmap((prev) => !prev)}
+          disabled={loadingHeatmap}
+          className={`px-3.5 py-2.5 rounded-2xl shadow-md border font-bold text-xs flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5 active:translate-y-0 ${
+            showHeatmap
+              ? 'bg-orange-600 text-white border-orange-700 shadow-orange-500/25 ring-2 ring-orange-300'
+              : 'bg-white/95 backdrop-blur-sm text-slate-700 hover:text-orange-600 border-slate-200/80 hover:bg-white'
+          }`}
+          title="Tampilkan Peta Panas Kepadatan AI (Gaussian KDE)"
+        >
+          {loadingHeatmap ? (
+            <Loader2 size={16} className="animate-spin text-orange-500" />
+          ) : (
+            <Sparkles size={16} className={showHeatmap ? 'text-white' : 'text-orange-500'} />
+          )}
+          <span>{showHeatmap ? 'Heatmap: ON' : 'Heatmap AI'}</span>
         </button>
 
         {/* GPS Locate Button */}

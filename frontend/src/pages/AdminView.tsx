@@ -43,6 +43,27 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
     open: false, user: null,
   });
   const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
+  const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
+  const [aiReportModal, setAiReportModal] = useState<{ report: Report; analysis: any } | null>(null);
+
+  const handleAnalyzeReport = async (report: Report) => {
+    setAiLoadingId(report.id);
+    try {
+      const res = await api.post('/analytics/ai/classify-report', {
+        title: report.title,
+        description: report.description,
+        confirmation_count: report.confirmation_count,
+        category_name: report.category_name,
+      });
+      if (res.data.success) {
+        setAiReportModal({ report, analysis: res.data.data });
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Gagal menjalankan analisis AI laporan', 'error');
+    } finally {
+      setAiLoadingId(null);
+    }
+  };
 
   // Admin Profile form state
   const { user: currentUser, updateUser } = useAuth();
@@ -552,21 +573,33 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                                 📍 {report.location.coordinates[1].toFixed(4)}, {report.location.coordinates[0].toFixed(4)}
                               </div>
                             )}
-                            {report.photo_urls && report.photo_urls.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              {report.photo_urls && report.photo_urls.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPhotoModal({
+                                      url: report.photo_urls![0],
+                                      title: `Foto Bukti — ${report.title}`,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono transition cursor-pointer"
+                                >
+                                  <Camera size={11} />
+                                  <span>Lihat Foto Bukti</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setPhotoModal({
-                                    url: report.photo_urls![0],
-                                    title: `Foto Bukti — ${report.title}`,
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 text-[11px] font-mono mt-1.5 transition cursor-pointer"
+                                onClick={() => handleAnalyzeReport(report)}
+                                disabled={aiLoadingId === report.id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/25 text-[11px] font-mono transition cursor-pointer disabled:opacity-50"
+                                title="Cek skor kredibilitas, deteksi spam & urgensi dengan AI"
                               >
-                                <Camera size={11} />
-                                <span>Lihat Foto Bukti</span>
+                                <Sparkles size={11} />
+                                <span>{aiLoadingId === report.id ? 'Menganalisis...' : 'Cek AI'}</span>
                               </button>
-                            )}
+                            </div>
                           </td>
 
                           <td className="p-4 text-left whitespace-nowrap">
@@ -1579,6 +1612,102 @@ export const AdminView: React.FC<AdminViewProps> = ({ reports, categories, onRef
                 alt={photoModal.title}
                 className="max-h-[75vh] w-auto rounded-2xl object-contain"
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Classification Modal */}
+      {aiReportModal && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+          onClick={() => setAiReportModal(null)}
+        >
+          <div
+            className="bg-slate-900 border border-purple-500/30 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-800 bg-purple-500/10 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-purple-300 font-bold">
+                  <Sparkles size={12} /> Klasifikasi AI &amp; Anti-Spam
+                </div>
+                <h4 className="text-sm font-bold text-white mt-0.5 line-clamp-1">
+                  {aiReportModal.report.title}
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiReportModal(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <XCircle size={18} />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Tingkat Urgensi</div>
+                  <div
+                    className="text-lg font-black mt-1"
+                    style={{ color: aiReportModal.analysis.priority_color || '#f59e0b' }}
+                  >
+                    {aiReportModal.analysis.urgency_level}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Skor Kredibilitas</div>
+                  <div className="text-lg font-black text-cyan-400 mt-1">
+                    {Math.round((aiReportModal.analysis.credibility_score ?? 0) * 100)}%
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`p-3 rounded-2xl border ${
+                  aiReportModal.analysis.is_potential_spam
+                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-200'
+                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
+                }`}
+              >
+                <div className="font-bold">
+                  {aiReportModal.analysis.is_potential_spam
+                    ? '⚠️ Terindikasi Potensi Spam / Laporan Tidak Lengkap'
+                    : '✅ Laporan Terlihat Valid & Relevan'}
+                </div>
+                {aiReportModal.analysis.spam_reasons?.length > 0 && (
+                  <ul className="list-disc pl-4 mt-1 text-[11px]">
+                    {aiReportModal.analysis.spam_reasons.map((r: string, i: number) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {(aiReportModal.analysis.detected_critical_keywords?.length > 0 ||
+                aiReportModal.analysis.detected_infra_keywords?.length > 0) && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Kata Kunci Terdeteksi</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {aiReportModal.analysis.detected_critical_keywords?.map((kw: string) => (
+                      <span key={kw} className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-mono">
+                        ! {kw}
+                      </span>
+                    ))}
+                    {aiReportModal.analysis.detected_infra_keywords?.map((kw: string) => (
+                      <span key={kw} className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-mono">
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-slate-300">
+                <span className="text-[10px] font-mono text-slate-400 block mb-1 uppercase">Rekomendasi AI</span>
+                {aiReportModal.analysis.recommended_action}
+              </div>
             </div>
           </div>
         </div>
