@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, Polygon, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, Circle, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
@@ -153,9 +153,20 @@ const MapCenterTracker: React.FC<{
   return null;
 };
 
-// ─── Coordinate Validation Helper ───────────────────────────────────────────
+// ─── Coordinate & Distance Helpers ──────────────────────────────────────────
 const isValidCoord = (lat: unknown, lng: unknown): lat is number =>
   typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng);
+
+const haversineMeters = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371008.8;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.asin(Math.sqrt(a));
+};
 
 // ─── Map Resize Observer (Prevents 0x0 container NaN errors) ────────────────
 const MapResizeHandler: React.FC = () => {
@@ -649,19 +660,47 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {showHotspots &&
           hotspots.map((hs) => {
             if (!hs?.center || !isValidCoord(hs.center.lat, hs.center.lng)) return null;
+
+            // Size circle to neatly enclose all reports belonging to this cluster
+            const clusterReportIds = new Set<string>(
+              Array.isArray((hs as any).report_ids) ? (hs as any).report_ids.map(String) : []
+            );
+            let maxDistMeters = 0;
+            if (clusterReportIds.size > 0) {
+              for (const rep of reports) {
+                if (clusterReportIds.has(String(rep.id)) && Array.isArray(rep.location?.coordinates) && rep.location.coordinates.length >= 2) {
+                  const rLng = Number(rep.location.coordinates[0]);
+                  const rLat = Number(rep.location.coordinates[1]);
+                  if (isValidCoord(rLat, rLng)) {
+                    const dist = haversineMeters(hs.center.lat, hs.center.lng, rLat, rLng);
+                    if (dist > maxDistMeters) maxDistMeters = dist;
+                  }
+                }
+              }
+            } else if (Array.isArray((hs as any).boundary_polygon)) {
+              for (const pt of (hs as any).boundary_polygon) {
+                if (Array.isArray(pt) && pt.length >= 2 && isValidCoord(pt[0], pt[1])) {
+                  const dist = haversineMeters(hs.center.lat, hs.center.lng, pt[0], pt[1]);
+                  if (dist > maxDistMeters) maxDistMeters = dist;
+                }
+              }
+            }
+
+            const zoneRadius = Math.max(350, Math.round(maxDistMeters + 140));
+
             return (
             <React.Fragment key={`${hs.cluster_id}-${pickerMode ? 'p' : 'v'}`}>
               {/* Outer Pulsing Threat Zone */}
               <Circle
                 center={[hs.center.lat, hs.center.lng]}
-                radius={Math.min(1000, 300 + hs.report_count * 120)}
+                radius={zoneRadius}
                 interactive={!pickerMode}
                 pathOptions={{
                   color: '#dc2626',
                   fillColor: '#ef4444',
-                  fillOpacity: 0.15,
+                  fillOpacity: 0.14,
                   weight: 2,
-                  dashArray: '4 4',
+                  dashArray: '6 5',
                 }}
               >
                 <Popup>
@@ -703,21 +742,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   weight: 2,
                 }}
               />
-
-              {/* Convex Hull Polygon Boundary when >= 3 points */}
-              {Array.isArray((hs as any).boundary_polygon) && (hs as any).boundary_polygon.length >= 3 && (
-                <Polygon
-                  positions={(hs as any).boundary_polygon}
-                  interactive={false}
-                  pathOptions={{
-                    color: '#b91c1c',
-                    fillColor: '#ef4444',
-                    fillOpacity: 0.1,
-                    weight: 1.5,
-                    dashArray: '3 3',
-                  }}
-                />
-              )}
             </React.Fragment>
             );
           })}
