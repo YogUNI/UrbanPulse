@@ -116,10 +116,11 @@ export class AnalyticsController {
    * Admin only.
    */
   static async runClustering(req: Request, res: Response): Promise<void> {
-    const { eps_km, min_samples, save_to_db } = req.body ?? {};
+    const { eps_km, min_samples, group_by, save_to_db } = req.body ?? {};
     const payload = {
       eps_km: Math.min(1.0, Math.max(0.1, eps_km !== undefined ? Number(eps_km) : 1.0)),
       min_samples: Math.max(1, min_samples !== undefined ? Number(min_samples) : 5),
+      group_by: (group_by === 'region' ? 'region' : 'spatial') as 'spatial' | 'region',
       save_to_db: save_to_db !== undefined ? Boolean(save_to_db) : true,
     };
 

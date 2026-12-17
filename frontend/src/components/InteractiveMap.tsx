@@ -254,6 +254,7 @@ interface InteractiveMapProps {
   onSwitchTo3D?: (coord?: { lat: number; lng: number }) => void;
   initialCenter?: { lat: number; lng: number; zoom?: number } | null;
   routePath?: Array<{ lat: number; lng: number }>;
+  hasBottomRightFab?: boolean;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -268,6 +269,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onSwitchTo3D,
   initialCenter,
   routePath,
+  hasBottomRightFab = false,
 }) => {
   const { showToast } = useToast();
   const hasValidInitial = initialCenter && isValidCoord(initialCenter.lat, initialCenter.lng);
@@ -722,6 +724,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     </div>
 
                     <div className="text-[11px] text-slate-600 space-y-1">
+                      {(hs as any).area_name && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Wilayah:</span>
+                          <span className="font-bold text-sky-700 truncate max-w-[140px]">{(hs as any).area_name}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between">
                         <span className="text-slate-400">Laporan Aktif:</span>
                         <span className="font-bold text-slate-800">{hs.report_count} Laporan</span>
@@ -970,25 +978,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Map Legend */}
       <MapLegend />
 
-      {/* Symbol & Zone Guide Card (Positioned neatly above bottom-right Buat Laporan FAB) */}
-      <MapSymbolGuide />
+      {/* Compact Symbol & Zone Guide Card */}
+      <MapSymbolGuide hasBottomRightFab={hasBottomRightFab} />
     </div>
   );
 };
 
-const MapSymbolGuide: React.FC = () => {
+const MapSymbolGuide: React.FC<{ hasBottomRightFab: boolean }> = ({ hasBottomRightFab }) => {
   const [open, setOpen] = useState(true);
+  const posClass = hasBottomRightFab ? 'bottom-20 right-6' : 'bottom-5 right-3';
 
   if (!open) {
     return (
-      <div className="absolute bottom-22 right-6 z-[400] pointer-events-auto">
+      <div className={`absolute ${posClass} z-[400] pointer-events-auto`}>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="px-3 py-2 bg-white/95 backdrop-blur-sm hover:bg-white text-slate-700 rounded-xl shadow-lg border border-slate-200/90 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
+          className="px-2.5 py-1.5 bg-white/95 backdrop-blur-sm hover:bg-white text-slate-700 rounded-xl shadow-md border border-slate-200/90 text-[10px] font-bold flex items-center gap-1.5 cursor-pointer transition"
           title="Tampilkan keterangan simbol & zona peta"
         >
-          <Info size={14} className="text-sky-600" />
+          <Info size={13} className="text-sky-600" />
           <span>Keterangan Zona</span>
         </button>
       </div>
@@ -996,66 +1005,53 @@ const MapSymbolGuide: React.FC = () => {
   }
 
   return (
-    <div className="absolute bottom-22 right-6 z-[400] w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 space-y-2.5 pointer-events-auto">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700">
-          <Info size={13} className="text-sky-600" />
-          <span>Keterangan Simbol &amp; Zona</span>
+    <div className={`absolute ${posClass} z-[400] w-56 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 px-3 py-2.5 space-y-1.5 pointer-events-auto`}>
+      <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+        <div className="flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
+          <Info size={12} className="text-sky-600" />
+          <span>Keterangan Zona</span>
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer transition"
+          className="p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md cursor-pointer transition"
           title="Sembunyikan keterangan"
         >
-          <ChevronDown size={14} />
+          <ChevronDown size={13} />
         </button>
       </div>
 
-      <div className="space-y-2 text-[11px] leading-snug text-slate-600">
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-dashed border-red-600 bg-red-500/15 flex-shrink-0" />
-          <div>
-            <strong className="text-slate-800 block">Lingkaran Merah Putus-Putus</strong>
-            Batas Zona Hotspot (maks. 1 km, min. 5 laporan aktif).
-          </div>
+      <div className="space-y-1.5 text-[10px] leading-tight text-slate-600">
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-dashed border-red-600 bg-red-500/15 flex-shrink-0" />
+          <span><strong className="text-slate-800">Zona Hotspot:</strong> maks. 1 km, min. 5 aktif</span>
         </div>
 
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 w-4 h-4 rounded-sm border-[1.5px] border-red-500 bg-red-500/10 flex-shrink-0" />
-          <div>
-            <strong className="text-slate-800 block">Garis Poligon Merah</strong>
-            Menandai area sebaran nyata laporan di dalam 1 zona hotspot.
-          </div>
+        <div className="flex items-center gap-2">
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true">
+            <polygon points="8,2 14,13 2,13" fill="rgba(239,68,68,0.14)" stroke="#ef4444" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+          <span><strong className="text-slate-800">Poligon:</strong> area sebaran laporan zona</span>
         </div>
 
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 w-4 h-4 rounded-full bg-red-700/80 border border-red-900 flex-shrink-0" />
-          <div>
-            <strong className="text-slate-800 block">Lingkaran Merah Pekat</strong>
-            Titik pusat kepadatan (<em>centroid</em>) Zona Hotspot.
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full bg-red-700/85 border border-red-900 flex-shrink-0" />
+          <span><strong className="text-slate-800">Pusat Zona:</strong> titik tengah klaster</span>
         </div>
 
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 w-4 h-4 rounded-full bg-gradient-to-tr from-yellow-400 via-orange-500 to-red-500 flex-shrink-0" />
-          <div>
-            <strong className="text-slate-800 block">Pendaran Heatmap AI</strong>
-            Menunjukkan intensitas kepadatan laporan di wilayah peta.
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-yellow-400 via-orange-500 to-red-500 flex-shrink-0" />
+          <span><strong className="text-slate-800">Heatmap AI:</strong> tingkat kepadatan</span>
         </div>
 
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-dashed border-blue-600 bg-blue-500/15 flex-shrink-0" />
-          <div>
-            <strong className="text-slate-800 block">Lingkaran Biru Putus (50m)</strong>
-            Radius anti-duplikat (laporan serupa dalam 50m digabung +1).
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-dashed border-blue-600 bg-blue-500/15 flex-shrink-0" />
+          <span><strong className="text-slate-800">Buffer 50m:</strong> batas anti-duplikat (+1)</span>
         </div>
       </div>
 
-      <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-100">
-        * Laporan berstatus <strong>Selesai</strong> &amp; <strong>Ditolak</strong> tidak dihitung ke zona.
+      <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-100">
+        * Laporan Selesai &amp; Ditolak tidak dihitung.
       </div>
     </div>
   );

@@ -412,6 +412,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
             selectedCoord={selectedCoord}
             onCoordSelect={handleCoordSelect}
             onRefreshReports={onRefresh}
+            hasBottomRightFab={true}
             onOpenDiscussion={(rep) => {
               setDiscussionReport(rep);
               setIsDiscussionOpen(true);

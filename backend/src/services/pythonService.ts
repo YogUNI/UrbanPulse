@@ -14,11 +14,14 @@ const TIMEOUT_MS = 15_000;
 export interface ClusterRequest {
   eps_km?: number;
   min_samples?: number;
+  group_by?: 'spatial' | 'region';
   save_to_db?: boolean;
 }
 
 export interface HotspotItem {
   cluster_id: number;
+  area_name?: string;
+  area_breakdown?: Record<string, number>;
   center: { lat: number; lng: number };
   radius_km: number;
   zone_radius_m?: number;
@@ -200,6 +203,7 @@ export const PythonService = {
       body: JSON.stringify({
         eps_km: Math.min(1.0, Math.max(0.1, payload.eps_km ?? 1.0)),
         min_samples: Math.max(1, payload.min_samples ?? 5),
+        group_by: payload.group_by ?? 'spatial',
         save_to_db: payload.save_to_db ?? true,
       }),
     });

@@ -47,6 +47,7 @@ export const AdminAnalytics: React.FC = () => {
   const [aiStatus, setAiStatus] = useState<string>('checking');
   const [epsKm, setEpsKm] = useState<number>(1.0);
   const [minSamples, setMinSamples] = useState<number>(5);
+  const [groupBy, setGroupBy] = useState<'spatial' | 'region'>('spatial');
   const [clusteringLoading, setClusteringLoading] = useState(false);
   const [hotspotResult, setHotspotResult] = useState<any>(null);
 
@@ -100,6 +101,7 @@ export const AdminAnalytics: React.FC = () => {
       const res = await api.post('/analytics/ai/cluster', {
         eps_km: epsKm,
         min_samples: minSamples,
+        group_by: groupBy,
         save_to_db: true,
       });
       if (res.data.success) {
@@ -427,27 +429,40 @@ export const AdminAnalytics: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius Maks. (1 km)</label>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Pengelompokan</label>
               <select
-                value={epsKm}
-                onChange={(e) => setEpsKm(Number(e.target.value))}
-                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
+                value={groupBy}
+                onChange={(e) => setGroupBy(e.target.value as 'spatial' | 'region')}
+                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
               >
-                <option value={0.5}>0.5 km (Ketat)</option>
-                <option value={1.0}>1.0 km (Maks. 1 km)</option>
+                <option value="spatial">Radius (1 km)</option>
+                <option value="region">Kelurahan / Kec.</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan Aktif</label>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius Maks.</label>
+              <select
+                value={epsKm}
+                onChange={(e) => setEpsKm(Number(e.target.value))}
+                disabled={groupBy === 'region'}
+                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400 disabled:opacity-50"
+              >
+                <option value={0.5}>0.5 km (Ketat)</option>
+                <option value={1.0}>1.0 km (Maks)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan</label>
               <select
                 value={minSamples}
                 onChange={(e) => setMinSamples(Number(e.target.value))}
-                className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
+                className="w-full text-xs px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
               >
-                <option value={5}>5 Laporan (Minimal)</option>
+                <option value={5}>5 Laporan</option>
                 <option value={7}>7 Laporan</option>
                 <option value={10}>10 Laporan</option>
               </select>
@@ -457,7 +472,7 @@ export const AdminAnalytics: React.FC = () => {
               type="button"
               onClick={handleRunClustering}
               disabled={clusteringLoading}
-              className="col-span-2 sm:col-span-1 py-2 px-3 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition"
+              className="py-2 px-3 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition"
             >
               {clusteringLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
               <span>{clusteringLoading ? 'Menghitung...' : 'Hitung Hotspot'}</span>
@@ -473,8 +488,13 @@ export const AdminAnalytics: React.FC = () => {
                   className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-rose-400">Hotspot #{(hs.cluster_id ?? idx) + 1}</span>
+                      {hs.area_name && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
+                          {hs.area_name}
+                        </span>
+                      )}
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">
                         {hs.urgency_level}
                       </span>

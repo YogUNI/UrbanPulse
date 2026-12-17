@@ -28,6 +28,7 @@ app.add_middleware(
 class ClusterRequest(BaseModel):
     eps_km: Optional[float] = Field(default=1.0, ge=0.1, le=1.0, description="DBSCAN neighborhood radius in kilometers (max 1.0 km)")
     min_samples: Optional[int] = Field(default=5, ge=1, description="Minimum active reports required to form a hotspot zone (default 5)")
+    group_by: Optional[str] = Field(default="spatial", description="Clustering mode: 'spatial' (1km DBSCAN) or 'region' (per Kelurahan/Kecamatan)")
     save_to_db: Optional[bool] = Field(default=True, description="Whether to persist results in analytics_results table")
 
 class RiskPredictRequest(BaseModel):
@@ -74,6 +75,7 @@ def run_cluster_endpoint(req: ClusterRequest):
         results = compute_clusters(
             eps_km=req.eps_km,
             min_samples=req.min_samples,
+            group_by=req.group_by or "spatial",
             save=req.save_to_db
         )
         return {"success": True, "data": results, "error": None}

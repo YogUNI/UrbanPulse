@@ -106,17 +106,28 @@ function computeConvexHull(points: Array<{ lat: number; lng: number }>): [number
   return [...hull, hull[0]].map((p) => [Number(p.y.toFixed(6)), Number(p.x.toFixed(6))] as [number, number]);
 }
 
+function extractAreaName(description: string): string {
+  if (!description) return 'Wilayah Sekitar';
+  const m = description.match(/\[Lokasi:?\s*([^\]]+)\]/i);
+  if (!m) return 'Wilayah Sekitar';
+  const parts = m[1].split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 2];
+  if (parts.length === 2) return parts[0];
+  return parts[0] || 'Wilayah Sekitar';
+}
+
 export const SpatialFallback = {
   /** Fallback DBSCAN clustering in TypeScript + writes directly to analytics_results */
   async cluster(payload: ClusterRequest = {}): Promise<ClusterResponse> {
     const epsKm = Math.min(1.0, Math.max(0.1, Number(payload.eps_km ?? 1.0)));
     const minSamples = Math.max(1, Number(payload.min_samples ?? 5));
+    const mode = payload.group_by === 'region' ? 'region' : 'spatial';
     const saveToDb = payload.save_to_db ?? true;
 
     const reports = await fetchActiveDbReports();
     if (reports.length === 0) {
       return {
-        algorithm: 'DBSCAN Compact 1km (PostGIS Local Engine)',
+        algorithm: `DBSCAN Compact 1km (${mode})`,
         params: { eps_km: epsKm, min_samples: minSamples },
         hotspots: [],
         total_analyzed: 0,
@@ -125,59 +136,72 @@ export const SpatialFallback = {
       };
     }
 
-    // Standard DBSCAN over Haversine distance
-    const n = reports.length;
-    const labels = new Array<number>(n).fill(-2); // -2 = unvisited, -1 = noise
-    let clusterId = 0;
+    const groups = new Map<string, typeof reports>();
+    if (mode === 'region') {
+      for (const r of reports) {
+        const area = extractAreaName(r.description || '');
+        const arr = groups.get(area) ?? [];
+        arr.push(r);
+        groups.set(area, arr);
+      }
+    } else {
+      // Standard DBSCAN over Haversine distance
+      const n = reports.length;
+      const labels = new Array<number>(n).fill(-2); // -2 = unvisited, -1 = noise
+      let clusterId = 0;
 
-    const regionQuery = (idx: number): number[] => {
-      const pLat = Number(reports[idx].latitude);
-      const pLng = Number(reports[idx].longitude);
-      const neighbors: number[] = [];
-      for (let j = 0; j < n; j++) {
-        if (haversineKm(pLat, pLng, Number(reports[j].latitude), Number(reports[j].longitude)) <= epsKm) {
-          neighbors.push(j);
+      const regionQuery = (idx: number): number[] => {
+        const pLat = Number(reports[idx].latitude);
+        const pLng = Number(reports[idx].longitude);
+        const neighbors: number[] = [];
+        for (let j = 0; j < n; j++) {
+          if (haversineKm(pLat, pLng, Number(reports[j].latitude), Number(reports[j].longitude)) <= epsKm) {
+            neighbors.push(j);
+          }
         }
-      }
-      return neighbors;
-    };
+        return neighbors;
+      };
 
-    for (let i = 0; i < n; i++) {
-      if (labels[i] !== -2) continue;
-      const neighbors = regionQuery(i);
-      if (neighbors.length < minSamples) {
-        labels[i] = -1;
-        continue;
-      }
-      labels[i] = clusterId;
-      const queue = [...neighbors];
-      while (queue.length > 0) {
-        const curr = queue.shift()!;
-        if (labels[curr] === -1) labels[curr] = clusterId;
-        if (labels[curr] !== -2) continue;
-        labels[curr] = clusterId;
-        const currNeighbors = regionQuery(curr);
-        if (currNeighbors.length >= minSamples) {
-          queue.push(...currNeighbors);
+      for (let i = 0; i < n; i++) {
+        if (labels[i] !== -2) continue;
+        const neighbors = regionQuery(i);
+        if (neighbors.length < minSamples) {
+          labels[i] = -1;
+          continue;
         }
+        labels[i] = clusterId;
+        const queue = [...neighbors];
+        while (queue.length > 0) {
+          const curr = queue.shift()!;
+          if (labels[curr] === -1) labels[curr] = clusterId;
+          if (labels[curr] !== -2) continue;
+          labels[curr] = clusterId;
+          const currNeighbors = regionQuery(curr);
+          if (currNeighbors.length >= minSamples) {
+            queue.push(...currNeighbors);
+          }
+        }
+        clusterId++;
       }
-      clusterId++;
+
+      labels.forEach((lbl, idx) => {
+        if (lbl < 0) return;
+        const key = String(lbl);
+        const arr = groups.get(key) ?? [];
+        arr.push(reports[idx]);
+        groups.set(key, arr);
+      });
     }
-
-    const groups = new Map<number, typeof reports>();
-    labels.forEach((lbl, idx) => {
-      if (lbl < 0) return;
-      const arr = groups.get(lbl) ?? [];
-      arr.push(reports[idx]);
-      groups.set(lbl, arr);
-    });
 
     const hotspots: HotspotItem[] = [];
     let zoneIdx = 0;
-    groups.forEach((rawReps) => {
-      const compactZones = splitCompactZones(rawReps, epsKm, minSamples);
+    groups.forEach((rawReps, groupKey) => {
+      if (rawReps.length < minSamples) return;
+      const compactZones = mode === 'spatial' ? splitCompactZones(rawReps, epsKm, minSamples) : [rawReps];
       for (const reps of compactZones) {
+        if (reps.length < minSamples) continue;
         const catDist: Record<string, number> = {};
+        const areaDist: Record<string, number> = {};
         let sumLat = 0;
         let sumLng = 0;
         let totalConf = 0;
@@ -186,6 +210,8 @@ export const SpatialFallback = {
           sumLng += Number(r.longitude);
           totalConf += Number(r.confirmation_count || 0);
           catDist[r.category_name] = (catDist[r.category_name] ?? 0) + 1;
+          const aName = extractAreaName(r.description || '');
+          areaDist[aName] = (areaDist[aName] ?? 0) + 1;
         }
         const count = reps.length;
         const avgLat = sumLat / count;
@@ -194,7 +220,11 @@ export const SpatialFallback = {
         const sortedCategories = Object.fromEntries(
           Object.entries(catDist).sort((a, b) => b[1] - a[1])
         );
+        const sortedAreas = Object.fromEntries(
+          Object.entries(areaDist).sort((a, b) => b[1] - a[1])
+        );
         const dominant = Object.keys(sortedCategories)[0] || 'Umum';
+        const areaName = mode === 'region' ? groupKey : (Object.keys(sortedAreas)[0] || 'Wilayah Sekitar');
 
         let maxDistMeters = 0;
         for (const r of reps) {
@@ -213,6 +243,8 @@ export const SpatialFallback = {
 
         hotspots.push({
           cluster_id: zoneIdx++,
+          area_name: areaName,
+          area_breakdown: sortedAreas,
           center: {
             lat: Number(avgLat.toFixed(6)),
             lng: Number(avgLng.toFixed(6)),
@@ -233,10 +265,10 @@ export const SpatialFallback = {
     hotspots.sort((a, b) => b.report_count * 2 + b.total_confirmations - (a.report_count * 2 + a.total_confirmations));
 
     const payloadResult: ClusterResponse = {
-      algorithm: 'DBSCAN Compact 1km (PostGIS Local Engine)',
+      algorithm: `DBSCAN Compact 1km (${mode === 'region' ? 'Per Kelurahan/Kecamatan' : 'PostGIS Local Engine'})`,
       params: { eps_km: epsKm, min_samples: minSamples },
       hotspots,
-      total_analyzed: n,
+      total_analyzed: reports.length,
       total_clusters: hotspots.length,
     };
 
