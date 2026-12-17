@@ -1,557 +1,352 @@
 <p align="center">
-  <img src="frontend/public/logo.png" width="100" alt="UrbanPulse Logo" />
+  <img src="frontend/public/logo.png" alt="UrbanPulse Logo" height="85" style="border-radius: 18%;" />
 </p>
 
 <h1 align="center">UrbanPulse</h1>
-<p align="center"><b>Spatial Intelligence &amp; Participatory Urban Problem Mapping Platform</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Production%20Ready-22c55e?style=for-the-badge&logo=vercel&logoColor=white" alt="Status" />
-  <img src="https://img.shields.io/badge/Stack-PostGIS%20%7C%20Express%20%7C%20React%20%7C%20Python-3b82f6?style=for-the-badge" alt="Stack" />
-  <img src="https://img.shields.io/badge/ML-DBSCAN%20%7C%20RandomForest%20%7C%20FastAPI-a855f7?style=for-the-badge&logo=python&logoColor=white" alt="ML" />
-  <img src="https://img.shields.io/badge/License-Academic%20%7C%20YogUNI-f59e0b?style=for-the-badge" alt="License" />
+  <strong>Platform Kecerdasan Spasial &amp; Pemetaan Masalah Kota Partisipatif Berbasis React 19, Express TypeScript, PostgreSQL 16 + PostGIS (Docker), Leaflet GIS, Three.js 3D Globe, Tailwind CSS v4, dan Python FastAPI Geospatial AI</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" />
-  <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript" />
-  <img src="https://img.shields.io/badge/Node.js-20.x-339933?style=flat-square&logo=nodedotjs" />
-  <img src="https://img.shields.io/badge/PostgreSQL-16%20+%20PostGIS-4169E1?style=flat-square&logo=postgresql" />
-  <img src="https://img.shields.io/badge/Python-3.13-FFD43B?style=flat-square&logo=python" />
-  <img src="https://img.shields.io/badge/FastAPI-0.11x-009688?style=flat-square&logo=fastapi" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss" />
-</p>
-
-<p align="center">
-  <b>UrbanPulse</b> adalah ekosistem <i>Web Geographic Information System (GIS)</i> modern berskala enterprise yang mengintegrasikan pelaporan masyarakat berbasis spasial presisi, validasi konsensus komunitas otomatis, panel komando verifikasi administratif, orkestrasi penanganan lapangan teknis, serta analitik klaster hotspot spasial bertenaga <b>Machine Learning</b> — semuanya disatukan dalam satu platform imersif berdesain dark glassmorphic 3D Globe.
+  <a href="https://react.dev"><img src="https://img.shields.io/badge/Frontend-React%2019-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" /></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://expressjs.com"><img src="https://img.shields.io/badge/Backend-Express%204%20(Node.js)-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Express" /></a>
+  <a href="https://postgis.net"><img src="https://img.shields.io/badge/Database-PostgreSQL%2016%20%2B%20PostGIS-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostGIS" /></a>
+  <a href="https://www.docker.com"><img src="https://img.shields.io/badge/Container-Docker%20Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" /></a>
+  <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/AI%20Engine-Python%20FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
+  <a href="https://scikit-learn.org"><img src="https://img.shields.io/badge/ML-DBSCAN%20%7C%20RandomForest-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="Scikit-Learn" /></a>
+  <a href="https://leafletjs.com"><img src="https://img.shields.io/badge/GIS%20Map-Leaflet%20%2B%20Three.js-199900?style=flat-square&logo=leaflet&logoColor=white" alt="Leaflet & Three.js" /></a>
+  <a href="#-arsitektur-isolasi-port-multi-portal"><img src="https://img.shields.io/badge/Port%20Isolation-3000%20%7C%203001%20%7C%203002-0D9488?style=flat-square&logo=shield&logoColor=white" alt="Port Isolation" /></a>
+  <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Styling-Tailwind%20CSS%20v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" /></a>
+  <a href="https://vitejs.dev"><img src="https://img.shields.io/badge/Bundler-Vite%208.2-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" /></a>
+  <a href="#-pengujian-otomatis-automated-testing"><img src="https://img.shields.io/badge/AI%20Tests-7%20Passed-10B981?style=flat-square&logo=python&logoColor=white" alt="Python Tests" /></a>
+  <a href="#-lisensi-license"><img src="https://img.shields.io/badge/License-MIT%20%2F%20Academic-F59E0B?style=flat-square" alt="License" /></a>
 </p>
 
 ---
 
-## 📋 Daftar Isi
+## 📌 Ikhtisar Proyek (Executive Summary)
 
-- [🌐 Arsitektur Sistem](#-arsitektur-sistem--integrasi-end-to-end)
-- [🗺️ Alur Kerja State Machine](#️-alur-kerja-sistem-state-machine)
-- [🗄️ Skema Database ERD](#️-desain-basis-data--skema-spasial-erd)
-- [✨ Fitur Utama](#-fitur-utama--kapabilitas-sistem)
-- [🧠 Python AI Analytics Suite](#-python-geospatial-ai--ml-analytics-suite)
-- [🖥️ UI/UX Showcase](#️-showcase-antarmuka--pengalaman-pengguna-uiux)
-- [🛠️ Tech Stack](#️-tech-stack--ekosistem-teknologi)
-- [🚀 Panduan Instalasi](#-panduan-instalasi--menjalankan-sistem)
-- [🔑 Akun Demo](#-kredensial-pengujian-demo-accounts)
-- [📁 Struktur Proyek](#-struktur-proyek)
-- [🛣️ Roadmap & Future Development](#️-roadmap--fitur-yang-perlu-dikembangkan)
-- [👥 Tim Pengembang](#-tim-pengembang)
+**UrbanPulse** adalah platform **Web Geographic Information System (GIS)** partisipatif modern yang menghubungkan warga, admin verifikator, dan petugas lapangan teknis dalam satu ekosistem pelaporan masalah perkotaan berbasis koordinat presisi. Platform ini mendigitalisasi seluruh siklus penanganan insiden kota: mulai dari pelaporan titik lokasi dengan reverse geocoding otomatis (*Kelurahan & Kecamatan*), deduplikasi spasial radius `50 meter` menggunakan indeks GiST PostGIS, konsensus dukungan warga, verifikasi dan penugasan admin, dokumentasi bukti penyelesaian oleh petugas lapangan, hingga pembentukan **Zona Hotspot otomatis** menggunakan algoritma **DBSCAN** dan **Convex Hull**.
+
+> **Pernyataan Positioning Sistem**: UrbanPulse dirancang dengan arsitektur **Multi-Portal Port Isolation** yang memisahkan Portal Warga (`3000`), Admin Command Center (`3001`), dan Officer Field Command (`3002`), didukung oleh Backend API Express (`5000`), database PostgreSQL + PostGIS lokal via Docker (`5433`), serta microservice kecerdasan spasial Python FastAPI (`8000`) dengan fallback otomatis di sisi Node.js (`SpatialFallback`).
 
 ---
 
-## 🌐 Arsitektur Sistem & Integrasi End-to-End
+## ✨ Fitur Utama (Key Features)
 
-UrbanPulse dibangun dengan pola arsitektur **Clean Decoupled Multi-tier** yang memisahkan beban kerja: komputasi spasial, API gateway transaksi relasional, modul analitik ML berbasis Python FastAPI, dan presentation client interaktif.
+### 1. 🗺️ Portal Warga & Peta GIS Interaktif (`http://localhost:3000`)
+* **Peta 2D Leaflet & Globe 3D Interaktif**: Pemetaan laporan masalah kota dengan mode *Peta Jalan* dan *Satelit* lengkap dengan legenda status dan simbol peta yang ringkas.
+* **Reverse Geocoding Otomatis (`Kel. & Kec.`)**: Saat warga memilih titik koordinat di peta, alamat otomatis diambil melalui **OpenStreetMap Nominatim** dengan format `[Lokasi: Jalan, Kel. ..., Kec. ..., Kota]`.
+* **Anti-Duplikat Spasial 50 Meter (`ST_DWithin`)**: Laporan baru dengan kategori sama dalam radius **50 meter** dari laporan aktif terdekat otomatis digabung sebagai **`+1` konfirmasi warga** tanpa menumpuk pin ganda.
+* **Validasi Komunitas & Audit Trail Transparan**: Warga dapat menekan konfirmasi/sanggahan serta memantau riwayat perubahan status lengkap beserta waktu dan pelaksananya.
+* **Diskusi Publik & Upload Foto**: Setiap tiket memiliki kolom komentar warga–petugas dan lampiran bukti foto awal.
 
-```mermaid
-flowchart TD
-    subgraph CLIENT ["🖥️ Client Layer (React 19 + Vite + TailwindCSS v4)"]
-        A1["👤 Citizen Portal\n(Interactive Map, Laporan & Mine)"]
-        A2["🛡️ Admin Dashboard\n(Verifikasi, Analitik, RBAC, Kategori)"]
-        A3["👷 Officer Portal\n(Field Task, Photo Evidence, ETA)"]
-        A4["🌍 Landing Page\n(3D Globe, DBSCAN Viz, Dispatch Sim)"]
-    end
+### 2. 🔥 Zona Hotspot Otomatis (DBSCAN Compact ≤ 1 km)
+* **Sinkronisasi Otomatis Real-Time**: Backend otomatis menghitung ulang klaster hotspot di latar belakang setiap kali laporan dibuat, dihapus, ditolak, atau diselesaikan (`resolved`), tanpa perlu konfigurasi manual admin.
+* **Aturan Klaster Tetap & Terukur**:
+  * Hanya menghitung **laporan aktif** (`rejected` dan `resolved` otomatis dikecualikan).
+  * Menggunakan metrik jarak geodesik **Haversine** dengan radius maksimal zona **1.0 km** (`zone_radius_m` dibatasi `350 m – 1000 m`) dan *anti-chaining centroid split* (`<= 0.92 km`).
+  * Membutuhkan **minimal 5 laporan aktif** di dalam area untuk membentuk satu Zona Hotspot.
+  * Di dalam setiap zona, masalah dikelompokkan berdasarkan distribusi kategori (`category_distribution`), ditandai dengan garis batas poligon **Convex Hull**, serta diberi label **Kelurahan / Kecamatan** otomatis.
+* **Tingkat Urgensi Dinamis**: Otomatis diklasifikasikan sebagai **Waspada**, **Siaga** (`>= 8` laporan atau `>= 12` dukungan), hingga **Kritis** (`>= 12` laporan atau `>= 25` dukungan).
+* **Fallback Engine Otomatis**: Jika layanan Python AI sedang tidak aktif, Node.js backend otomatis menjalankan `SpatialFallback` menggunakan TypeScript + PostGIS agar fitur peta tetap berjalan mulus.
 
-    subgraph GATEWAY ["⚙️ API & Business Logic (Node.js + Express + TypeScript)"]
-        B1["JWT Auth & RBAC Guard"]
-        B2["Spatial Engine\n(50m Deduplication ST_DWithin)"]
-        B3["State Machine Manager\n(Threshold & Audit Trail)"]
-        B4["RESTful Controllers & Zod Validation"]
-        B5["pythonService.ts\n(HTTP Proxy → FastAPI)"]
-    end
+### 3. 🛡️ Arsitektur Isolasi Port Multi-Portal (*Multi-Role Port Isolation*)
+* **Port `3000` — Portal Warga & Landing Page**: Halaman presentasi interaktif berbasis Three.js 3D Globe, peta pelaporan publik, manajemen laporan saya, dan diskusi komunitas.
+* **Port `3001` — Admin Command Center**: Antrean verifikasi laporan (termasuk *Emergency Override*), modal pratinjau foto, penugasan petugas lapangan, analitik tren & hotspot AI, manajemen pengguna (RBAC & ban), kategori fasilitas, serta CRUD *Suara Warga*.
+* **Port `3002` — Officer Field Command**: Peta operasi lapangan terpisah untuk petugas, filter tugas saya vs semua laporan kota, pembaruan status (`verified` → `in_progress` → `resolved`), unggah foto bukti penyelesaian, serta optimasi rute perjalanan.
+* **Keamanan Sesi & RBAC**: Autentikasi menggunakan **JWT Bearer Token** dan **Bcrypt** dengan pembatasan akses per peran (`citizen`, `officer`, `admin`).
 
-    subgraph DATA ["🗄️ Persistence & Spatial Layer (PostgreSQL 16 + PostGIS via Supabase)"]
-        C1[("PostgreSQL Database")]
-        C2["GiST Spatial Index\n(Index on location Point)"]
-        C3["Relational Tables\n& Status Audit History"]
-        C4["analytics_results\n(JSONB Hotspot Store)"]
-    end
+### 4. 🧠 Python Geospatial AI & ML Suite (`http://localhost:8000`)
+* **DBSCAN Clustering & Convex Hull (`clustering.py`)**: Pembentukan zona rawan masalah perkotaan beserta area sebaran poligon.
+* **Spatial Risk Predictor (`risk_predictor.py`)**: Model `RandomForestRegressor` (`100` trees) untuk mengevaluasi skor kerawanan koordinat berdasarkan kepadatan laporan historis dan bobot kategori.
+* **TSP Route Optimizer (`route_optimizer.py`)**: Algoritma *Nearest-Neighbour + 2-Opt* untuk menyusun urutan kunjungan tugas petugas paling efisien lengkap dengan estimasi jarak dan ETA.
+* **NLP Report Classifier (`report_classifier.py`)**: Klasifikasi urgensi laporan berbasis kata kunci berbobot dan deteksi indikasi spam.
+* **Gaussian KDE Heatmap (`heatmap.py`)**: Estimasi densitas kernel (`scipy.stats.gaussian_kde`) untuk visualisasi intensitas kepadatan laporan di peta.
 
-    subgraph AI ["🐍 Python AI Microservice (FastAPI port 8000)"]
-        D1["DBSCAN Clustering\n(sklearn + Convex Hull)"]
-        D2["RandomForest Risk Predictor\n(100 trees)"]
-        D3["TSP Route Optimizer\n(Nearest-Neighbour + 2-Opt)"]
-        D4["NLP Report Classifier\n(keyword weights + spam)"]
-        D5["Gaussian KDE Heatmap\n(scipy.stats)"]
-        D6["Batch Scheduler\n(threading, 3600s)"]
-    end
-
-    A1 <-->|"REST API / Bearer Token"| B1
-    A2 <-->|"REST API / Bearer Token"| B1
-    A3 <-->|"REST API / Bearer Token"| B1
-    A4 <-->|"Public REST"| B4
-
-    B1 --> B4
-    B4 --> B2
-    B4 --> B3
-    B4 --> B5
-    B2 <-->|"Spatial SQL"| C2
-    B3 <-->|"Transactional ACID"| C1
-    B5 <-->|"HTTP/JSON"| D1
-    B5 <-->|"HTTP/JSON"| D2
-    B5 <-->|"HTTP/JSON"| D3
-    B5 <-->|"HTTP/JSON"| D4
-    B5 <-->|"HTTP/JSON"| D5
-
-    C1 -.->|"Batch Extraction"| D1
-    D1 --> C4
-    D6 -.->|"Auto-trigger"| D1
-    B4 <-->|"Read Insights"| C4
-```
-
----
-
-## 🗺️ Alur Kerja Sistem (State Machine Flowchart)
-
-Setiap permasalahan kota dijamin integritasnya melalui siklus hidup laporan (*State Machine*) yang ketat untuk mencegah spam, laporan fiktif, serta penugasan ganda:
+### 5. ⚖️ State Machine Siklus Hidup Laporan
+Setiap tiket mengikuti alur status tervalidasi agar bebas spam dan jelas penanganannya:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending: Warga submit laporan (Auto Spatial Check 50m)
-    
-    state "Deduplikasi Spasial 50m" as Dedup
-    Pending --> Dedup: Cek laporan sekitar (ST_DWithin)
-    Dedup --> Pending: Belum ada laporan (Laporan Baru Dibuat)
-    Dedup --> [*]: Ada laporan sejenis <= 50m (Digabung jadi +1 Konfirmasi)
-
-    Pending --> Under_Review: Suara konfirmasi warga mencapai >= 5 (Threshold)
-    Pending --> Verified: Emergency Override oleh Super Admin (Bypass)
-
-    Under_Review --> Verified: Admin menyetujui laporan & menugaskan Officer
-    Under_Review --> Rejected: Admin menolak laporan (Wajib isi alasan penolakan)
-
-    Verified --> In_Progress: Petugas lapangan menekan 'Mulai Kerjakan'
-    
-    In_Progress --> Resolved: Petugas mengunggah foto bukti penyelesaian & catatan penanganan
-    
-    Resolved --> [*]: Laporan selesai & terarsip di riwayat spasial
-    Rejected --> [*]: Laporan ditutup dengan transparansi alasan ke pelapor
+    [*] --> pending: Warga kirim laporan (Cek ST_DWithin 50m)
+    pending --> under_review: Konfirmasi warga >= 5
+    pending --> verified: Emergency Override Admin
+    under_review --> verified: Disetujui Admin & assign Officer
+    under_review --> rejected: Ditolak Admin (wajib alasan)
+    verified --> in_progress: Officer mulai penanganan
+    in_progress --> resolved: Officer unggah foto & catatan selesai
+    resolved --> [*]: Terarsip & otomatis dikeluarkan dari Zona Hotspot
+    rejected --> [*]: Ditutup & otomatis dikeluarkan dari Zona Hotspot
 ```
 
 ---
 
-## 🗄️ Desain Basis Data & Skema Spasial (ERD)
+## 🗄️ Skema Basis Data & Entitas (PostgreSQL + PostGIS)
 
-Database dirancang dengan standar relasional tinggi berbekal ekstensi **PostGIS** untuk kalkulasi geodesik koordinat bumi (*WGS84 - EPSG:4326*).
+Fondasi data UrbanPulse menggunakan **PostgreSQL 16 + PostGIS 3.4** (`EPSG:4326`) dengan Spatial Index `GiST` pada koordinat laporan:
 
-```mermaid
-erDiagram
-    USERS ||--o{ REPORTS : "melaporkan"
-    USERS ||--o{ CONFIRMATIONS : "mengonfirmasi"
-    USERS ||--o{ REPORT_STATUS_HISTORY : "mengubah status"
-    CATEGORIES ||--o{ REPORTS : "mengelompokkan"
-    REPORTS ||--o{ CONFIRMATIONS : "menerima konfirmasi"
-    REPORTS ||--o{ REPORT_STATUS_HISTORY : "memiliki riwayat"
-    REPORTS ||--o{ REPORT_PHOTOS : "menyimpan foto"
-
-    USERS {
-        uuid id PK
-        string name
-        string email UK
-        string password_hash
-        user_role role "citizen | officer | admin"
-        timestamp created_at
-    }
-
-    CATEGORIES {
-        uuid id PK
-        string name UK
-        int priority_weight "1 - 10"
-        timestamp created_at
-    }
-
-    REPORTS {
-        uuid id PK
-        uuid reporter_id FK
-        uuid category_id FK
-        uuid assigned_officer_id FK "nullable"
-        string title
-        text description
-        geometry location "Point, 4326 (GiST Indexed)"
-        report_status status "pending | under_review | verified | in_progress | resolved | rejected"
-        float priority_score
-        int confirmation_count
-        uuid merged_into_report_id FK "nullable"
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    CONFIRMATIONS {
-        uuid id PK
-        uuid report_id FK
-        uuid user_id FK
-        confirmation_type type "confirm | deny"
-        timestamp created_at
-    }
-
-    REPORT_STATUS_HISTORY {
-        uuid id PK
-        uuid report_id FK
-        report_status status
-        uuid changed_by FK
-        text notes
-        timestamp changed_at
-    }
-
-    REPORT_PHOTOS {
-        uuid id PK
-        uuid report_id FK
-        string photo_url
-        timestamp created_at
-    }
-
-    ANALYTICS_RESULTS {
-        uuid id PK
-        string analysis_type
-        jsonb value_json
-        timestamp generated_at
-    }
-```
-
----
-
-## ✨ Fitur Utama & Kapabilitas Sistem
-
-### 1. 🌍 Immersive Landing Page (scroll-craft Framework)
-- **3D Rotating Globe** — Three.js WebGL bola bumi dengan animasi DBSCAN cluster real-time di seluruh Nusantara
-- **Dimensional Layered Hero** — Latar luar angkasa, atmosfer neon, tipografi glassmorphic berlapis secara independen
-- **Pressure Gauge™ Signature Move** — SVG arc gauge memonitor *"Beban Kota"* yang berubah seiring scroll & interaksi
-- **Live Incident Feed Sidebar** — Terminal log streaming laporan masuk otomatis tiap 2.4 detik
-- **Officer GPS Dispatch Simulation** — Simulasi rute petugas di Leaflet map dengan ETA countdown
-- **PostGIS Deduplication Playground** — Simulator interaktif `ST_DWithin` 50m langsung di browser
-- **Terminal CTA** — Emulator zsh terminal untuk geocoding instan dan navigasi portal
-
-### 2. 🗺️ Portal Warga (Citizen GIS Experience)
-- **Peta Interaktif 2D & 3D Globe** — Leaflet 2D + Three.js Globe dengan sinkronisasi kamera bidireksional
-- **Horizon Occlusion Culling** — Pin laporan hanya muncul saat daratan menghadap pengguna di globe 3D
-- **Smart Spatial Deduplication (50m)** — `ST_DWithin` PostGIS, suara digabung otomatis sebagai upvote
-- **Komunitas Konfirmasi / Deny** — Validasi silang voting consensus antar warga
-- **Sidebar Collapsible** — Drawer panel hide/show dengan animasi 300ms
-- **Audit Trail Transparan** — Timeline riwayat status: siapa, kapan, dan mengapa berubah
-
-### 3. 🛡️ Dashboard Komando Admin
-- **Tab Verifikasi** — Antrean laporan, preview foto, penugasan officer langsung, Emergency Override bypass
-- **Tab Analitik** — Recharts: tren 12 bulan, distribusi kategori, progress bar status, avg. waktu penanganan
-- **Tab Manajemen Pengguna** — RBAC instan: citizen → officer → admin
-- **Tab Kategori** — CRUD master data infrastruktur + bobot prioritas 1–10
-
-### 4. 👷 Portal Petugas Lapangan
-- **Filter Tugas Khusus** — Hanya laporan yang ditugaskan ke officer bersangkutan
-- **Status Workflow** — Verified → In Progress → Resolved dengan form bukti lapangan
-- **Upload Foto Bukti** — Live image preview sebelum submit
-
-### 5. 💬 Diskusi Komunitas
-- **Comment Thread per Laporan** — Diskusi publik warga dan petugas di setiap tiket masalah
-
-### 6. 🔔 Notifikasi Real-Time
-- **Notification Bell** — Dropdown notifikasi dark glassmorphic dengan badge unread glow neon
-
----
-
-## 🧠 Python Geospatial AI & ML Analytics Suite
-
-Suite Python berdiri sebagai **microservice mandiri** (FastAPI port 8000) yang dipanggil Node.js backend via HTTP proxy (`pythonService.ts`). Semua modul diuji dengan **7 unit tests** — lulus 100%.
-
-### Modul ML
-
-| Modul | Algoritma | Output |
-|-------|-----------|--------|
-| `clustering.py` | DBSCAN (`eps=0.05°`, Haversine) + Convex Hull | Hotspot klaster + batas wilayah poligon |
-| `risk_predictor.py` | `RandomForestRegressor` (100 trees) | Skor risiko 0–1, level, rekomendasi tindakan |
-| `route_optimizer.py` | Nearest-Neighbour + 2-Opt TSP | Itinerary rute optimal petugas + ETA per leg |
-| `report_classifier.py` | Weighted Keyword NLP | Urgency level, credibility score, spam flag |
-| `heatmap.py` | Gaussian KDE (`scipy.stats`) | Grid intensitas spasial 0–1 |
-| `api_server.py` | FastAPI + Uvicorn | REST microservice semua modul di atas |
-| `scheduler.py` | `threading.Thread` (3600s interval) | Batch auto-clustering ke database |
-| `db.py` | psycopg2 + PostGIS | Koneksi Supabase, baca laporan, simpan hasil |
-
-### REST API Endpoints — Python FastAPI (Port 8000)
-
-| Method | Endpoint | Fungsi |
-|--------|----------|--------|
-| `GET` | `/health` | Liveness check microservice |
-| `POST` | `/api/v1/cluster` | Jalankan DBSCAN spatial clustering |
-| `POST` | `/api/v1/predict-risk` | Prediksi skor risiko koordinat |
-| `POST` | `/api/v1/optimize-route` | Hitung rute optimal petugas (TSP) |
-| `POST` | `/api/v1/classify-report` | Klasifikasi urgensi & spam laporan |
-| `GET` | `/api/v1/heatmap` | Fetch KDE heatmap grid |
-
-### Proxy Routes — Node.js Backend
-
-| Route | Akses |
-|-------|-------|
-| `GET /api/analytics/ai/health` | Admin |
-| `POST /api/analytics/ai/cluster` | Admin |
-| `POST /api/analytics/ai/predict-risk` | Admin, Officer |
-| `POST /api/analytics/ai/optimize-route` | Admin, Officer |
-| `POST /api/analytics/ai/classify-report` | Admin, Officer, Citizen |
-| `GET /api/analytics/ai/heatmap` | Admin, Officer |
-
----
-
----
-
-## 🖥️ Showcase Antarmuka & Pengalaman Pengguna (UI/UX)
-
-UrbanPulse dirancang dengan standar antarmuka modern yang memadukan estetika futuristik dan kemudahan operasional:
-
-| Halaman | Fitur Visual Utama |
+| Tabel Basis Data | Tanggung Jawab & Deskripsi Fungsional |
 | :--- | :--- |
-| **Authentication Screen** | Desain split-screen imersif dengan kanvas 3D Globe yang berputar 60fps, partikel ambient kosmis, aurora gradients, dan form Masuk / Daftar mandiri. |
-| **Citizen GIS Map** | Navigasi peta Leaflet bebas hambatan, crosshair pin-picker cursor, collapsible sidebar 300ms, serta kartu laporan bergaya modern card. |
-| **Admin Analytics Center** | Visualisasi data interaktif menggunakan Recharts dengan palet warna kontras tinggi yang informatif. |
-| **Field Officer Console** | Tata letak kartu tugas adaptif dengan indikator skor prioritas tinggi dan preview foto sebelum submit. |
+| **`users`** | Data pengguna multi-peran (`citizen`, `officer`, `admin`), menyimpan `name`, `email`, `password_hash`, `role`, `avatar_url`, dan status blokir `is_banned`. |
+| **`categories`** | Master kategori masalah infrastruktur beserta bobot prioritas (`priority_weight`) untuk perhitungan urgensi laporan. |
+| **`reports`** | Entitas utama laporan berkolom `location GEOMETRY(Point, 4326)` dengan indeks `GiST`, `status` enum, `confirmation_count`, `priority_score`, dan relasi `assigned_officer_id`. |
+| **`confirmations`** | Pencatatan suara validasi warga (`confirm` / `deny`) dengan batasan unik per kombinasi `report_id` dan `user_id`. |
+| **`report_status_history`** | Jejak audit (*audit trail*) setiap perubahan status laporan, pelaksana (`changed_by`), waktu perubahan, dan catatan lapangan. |
+| **`report_photos`** | Penyimpanan URL lampiran foto bukti awal warga maupun foto hasil perbaikan petugas. |
+| **`report_comments`** | Utas diskusi komentar publik antara warga, admin, dan petugas pada setiap tiket laporan. |
+| **`notifications`** | Notifikasi *in-app* untuk pembaruan verifikasi, penugasan petugas, penolakan, dan penyelesaian masalah. |
+| **`testimonials`** | Data kurasi **Suara Warga** yang tampil pada landing page dan dikelola oleh Admin. |
+| **`analytics_results`** | Penyimpanan hasil komputasi klaster Zona Hotspot DBSCAN dalam format `JSONB` untuk akses cepat peta publik. |
+
+### Struktur Relasi Antar-Entitas (*Entity-Relationship Summary*)
+* **`users` (1) ─── (N) `reports`**: Warga membuat laporan; satu `officer` dapat ditugaskan menangani banyak tiket laporan.
+* **`categories` (1) ─── (N) `reports`**: Setiap laporan terhubung ke satu kategori masalah infrastruktur.
+* **`reports` (1) ─── (N) `confirmations` / `report_photos` / `report_comments` / `report_status_history`**: Setiap laporan memiliki banyak suara konfirmasi, lampiran foto, komentar diskusi, dan riwayat status.
+* **`users` (1) ─── (N) `notifications`**: Setiap pengguna menerima notifikasi personal terkait tiketnya.
 
 ---
 
-## 🛠️ Tech Stack & Ekosistem Teknologi
-
-```
-╔══════════════════════╦══════════════════════╦══════════════════════════════╗
-║   Frontend Layer     ║  Backend & Security  ║  Data Science & Database     ║
-╠══════════════════════╬══════════════════════╬══════════════════════════════╣
-║ React 19             ║ Node.js 20.x         ║ PostgreSQL 16                ║
-║ TypeScript 5.x       ║ Express.js           ║ PostGIS Extension            ║
-║ Vite 8               ║ TypeScript           ║ Supabase Cloud (PaaS)        ║
-║ Tailwind CSS v4      ║ JWT + Bcrypt         ║ GiST Spatial Indexes         ║
-║ React Leaflet        ║ Zod Validation       ║ Python 3.13                  ║
-║ Three.js / Globe.gl  ║ CORS + Dotenv        ║ FastAPI + Uvicorn            ║
-║ Recharts             ║ GiST Spatial SQL     ║ Scikit-learn (DBSCAN, RF)    ║
-║ Lucide Icons         ║ pythonService.ts     ║ NumPy / Pandas / SciPy       ║
-║ CSS 3D Transforms    ║ Role-Based Auth      ║ Psycopg2 / Shapely           ║
-║ IntersectionObserver ║ Express Router       ║ Gaussian KDE / Haversine     ║
-╚══════════════════════╩══════════════════════╩══════════════════════════════╝
-```
-
----
-
-## 🚀 Panduan Instalasi & Menjalankan Sistem
-
-### Prasyarat
-
-- **Node.js** >= 20.x
-- **Python** >= 3.10 (direkomendasikan 3.13)
-- **pip** >= 23.x
-- **Koneksi Internet** — untuk akses cloud database PostgreSQL + PostGIS (Supabase)
-
----
-
-### 1. Backend API (Node.js + Express)
-
-```bash
-cd backend
-
-# Install dependensi
-npm install
-
-# Jalankan migrasi skema PostGIS (1x di awal)
-npm run migrate
-
-# Seed master data (kategori + akun demo)
-npm run seed
-
-# Development server (port 5000)
-npm run dev
-```
-
-> Backend berjalan di: `http://localhost:5000`
-
----
-
-### 2. Frontend Web GIS (React + Vite)
-
-```bash
-cd frontend
-
-# Install dependensi
-npm install
-
-# Development server (port 3000)
-npm run dev
-```
-
-> Buka browser: **`http://localhost:3000`**
-
----
-
-### 3. Python AI Microservice (FastAPI)
-
-```bash
-cd analytics
-
-# Install dependensi Python
-pip install -r requirements.txt
-
-# Jalankan FastAPI microservice (port 8000)
-python src/main.py --action server
-
-# Atau: clustering manual sekali jalan ke database
-python src/main.py --action cluster
-
-# Atau: scheduler otomatis (clustering tiap jam)
-python src/main.py --action schedule
-```
-
-> Microservice berjalan di: `http://localhost:8000`  
-> Swagger UI docs: `http://localhost:8000/docs`
-
----
-
-### 4. Menjalankan Unit Tests Python
-
-```bash
-# Dari root project
-python analytics/src/test_ai_modules.py
-# Expected output: .......  Ran 7 tests in 0.089s  OK
-```
-
----
-
-## 🔑 Kredensial Pengujian (Demo Accounts)
-
-> **Password semua akun**: `Password123!`
-
-| Role | Email | Hak Akses |
-|:-----|:------|:----------|
-| 🛡️ **Super Admin** | `admin@urbanpulse.id` | Verifikasi, analitik, manajemen akun, CRUD kategori |
-| 👷 **Field Officer** | `officer@urbanpulse.id` | Tugas lapangan, update status, upload bukti selesai |
-| 👤 **Citizen 1** | `citizen@urbanpulse.id` | Pelaporan peta, konfirmasi upvote, riwayat laporan |
-| 👤 **Citizen 2** | `citizen2@urbanpulse.id` | Validasi komunitas silang (threshold 5 konfirmasi) |
-
-> Bisa juga daftar akun baru langsung via tombol **"Daftar"** di halaman utama.
-
----
-
-## 📁 Struktur Proyek
+## 🏗️ Arsitektur & Direktori Proyek (Project Directory Structure)
 
 ```
 UrbanPulse/
-├── frontend/                     # React 19 + Vite + TailwindCSS v4
-│   └── src/
-│       ├── components/           # Komponen reusable
-│       │   ├── landing/          # Landing page (3D Globe, Dispatch Sim, dll.)
-│       │   ├── GlobeMap.tsx      # Three.js Globe interaktif
-│       │   ├── InteractiveMap.tsx# Leaflet 2D peta
-│       │   ├── NotificationBell.tsx
-│       │   └── AboutModal.tsx
-│       └── pages/
-│           ├── LandingPage.tsx   # Immersive landing page
-│           ├── LoginView.tsx     # 3D flip card login/register
-│           ├── CitizenView.tsx   # Portal warga (GIS map + sidebar)
-│           ├── AdminView.tsx     # Dashboard admin
-│           └── OfficerView.tsx   # Portal petugas lapangan
-│
-├── backend/                      # Node.js + Express + TypeScript
-│   └── src/
-│       ├── controllers/          # Logic handler per resource
-│       ├── routes/api.ts         # Express router (semua routes)
-│       ├── services/
-│       │   └── pythonService.ts  # HTTP client → FastAPI
-│       ├── middleware/auth.ts    # JWT & RBAC guard
-│       └── db/                   # Pool koneksi & migrasi SQL
-│
-├── analytics/                    # Python Geospatial AI Suite
+├── backend/                          # REST API & Business Logic (Node.js + Express + TS)
 │   ├── src/
-│   │   ├── api_server.py         # FastAPI microservice (port 8000)
-│   │   ├── clustering.py         # DBSCAN + Convex Hull
-│   │   ├── risk_predictor.py     # RandomForest risk model
-│   │   ├── route_optimizer.py    # TSP 2-Opt route optimizer
-│   │   ├── report_classifier.py  # NLP classifier & spam detect
-│   │   ├── heatmap.py            # Gaussian KDE heatmap
-│   │   ├── scheduler.py          # Background batch scheduler
-│   │   ├── db.py                 # psycopg2 Supabase connector
-│   │   ├── config.py             # Centralized config & constants
-│   │   └── main.py               # CLI entrypoint
+│   │   ├── config/                   # Konfigurasi environment, DB, dan parameter GIS
+│   │   ├── controllers/              # Pengendali resource (Auth, Report, Analytics, User, dll.)
+│   │   │   ├── analyticsController.ts    # Proxy Python AI + PostGIS SpatialFallback
+│   │   │   ├── authController.ts         # Register, Login, & profil sesi JWT
+│   │   │   ├── reportController.ts       # CRUD laporan, deduplikasi 50m, & auto-hotspot
+│   │   │   └── ...
+│   │   ├── db/
+│   │   │   ├── migrations/               # Skema SQL PostGIS, GiST index, notifikasi, komentar
+│   │   │   ├── migrate.ts                # Runner migrasi database lokal Docker
+│   │   │   └── seed.ts                   # Seeder kategori, akun demo, & Suara Warga
+│   │   ├── middleware/auth.ts        # Autentikasi JWT & otorisasi peran RBAC
+│   │   ├── routes/api.ts             # Definisi endpoint REST API (/api/v1/*)
+│   │   └── services/
+│   │       ├── pythonService.ts          # Klien HTTP menuju FastAPI microservice
+│   │       ├── spatialFallback.ts        # Mesin fallback DBSCAN & Convex Hull TypeScript
+│   │       ├── reportService.ts          # Kalkulasi prioritas & pencatatan riwayat status
+│   │       └── notificationService.ts    # Pengirim notifikasi sistem in-app
+│   ├── .env.example
+│   └── package.json
+│
+├── frontend/                         # Multi-Portal React 19 + Vite 8 + Tailwind CSS v4
+│   ├── public/                       # Aset statis (logo.png, textures/, countries.geojson)
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── landing/              # Seksi Landing Page (3D Globe, PressureGauge, Dispatch)
+│   │   │   ├── AdminAnalytics.tsx    # Analitik kota, Zona Hotspot Otomatis, Risk Predictor
+│   │   │   ├── AdminDashboard.tsx    # Verifikasi laporan, kelola user, kategori, Suara Warga
+│   │   │   ├── InteractiveMap.tsx    # Peta Leaflet GIS, Heatmap AI, & Zona Hotspot
+│   │   │   ├── OfficerTasks.tsx      # Konsol daftar tugas petugas & bukti penyelesaian
+│   │   │   └── ...
+│   │   ├── context/                  # AuthContext & ToastContext
+│   │   ├── pages/
+│   │   │   ├── LandingPage.tsx       # Halaman utama scroll-craft & 3D Globe
+│   │   │   ├── LoginView.tsx         # Halaman autentikasi multi-peran
+│   │   │   ├── CitizenView.tsx       # Portal Warga (Port 3000)
+│   │   │   ├── AdminView.tsx         # Portal Admin (Port 3001)
+│   │   │   └── OfficerView.tsx       # Portal Officer (Port 3002)
+│   │   └── services/
+│   │       ├── api.ts                # Konfigurasi Axios & interceptor Bearer Token
+│   │       └── geocoding.ts          # Reverse geocoding OSM Nominatim (Kel. & Kec.)
+│   ├── dev.js                        # Orchestrator multi-portal Vite (3000, 3001, 3002)
+│   ├── vite.config.ts                # Konfigurasi Vite Portal Warga (3000)
+│   ├── vite.admin.config.ts          # Konfigurasi Vite Portal Admin (3001)
+│   └── vite.officer.config.ts        # Konfigurasi Vite Portal Officer (3002)
+│
+├── analytics/                        # Microservice Python Geospatial AI (FastAPI port 8000)
+│   ├── src/
+│   │   ├── api_server.py             # Server FastAPI + Uvicorn
+│   │   ├── clustering.py             # DBSCAN Haversine + batas <= 1 km + Convex Hull
+│   │   ├── risk_predictor.py         # RandomForestRegressor prediksi kerawanan
+│   │   ├── route_optimizer.py        # TSP Nearest-Neighbour + 2-Opt
+│   │   ├── report_classifier.py      # Klasifikasi NLP & deteksi spam
+│   │   ├── heatmap.py                # Gaussian KDE spatial density grid
+│   │   ├── scheduler.py              # Scheduler periodik otomatis
+│   │   ├── db.py                     # Koneksi psycopg2 ke PostgreSQL/PostGIS
+│   │   └── main.py                   # Entrypoint CLI (--action server | cluster | schedule)
 │   ├── tests/
-│   │   └── test_ai_modules.py    # 7 unit tests (offline)
+│   │   └── test_ai_modules.py        # Suite unit test modul AI (7 skenario)
 │   └── requirements.txt
 │
+├── docker-compose.yml                # Kontainer lokal PostGIS 16-3.4 (port 5433)
+├── package.json                      # Workspace scripts (db:up, db:migrate, db:seed, dev)
 └── README.md
 ```
 
 ---
 
-## 🛣️ Roadmap & Fitur yang Perlu Dikembangkan
+## 🛠️ Rincian Teknologi & Modul (Tech Stack Details)
 
-Daftar pengembangan lanjutan yang **belum diimplementasikan** — rekomendasi untuk tim berikutnya:
+| Kategori | Teknologi | Deskripsi Implementasi |
+| :--- | :--- | :--- |
+| **Frontend Framework** | React 19 + TypeScript | Antarmuka SPA modular untuk Portal Warga, Admin, Officer, dan Landing Page |
+| **Frontend Styling** | Tailwind CSS v4 | Styling modern dark glassmorphism responsif dengan kompilasi cepat |
+| **GIS & Visualisasi 3D** | Leaflet + React Leaflet + Three.js + Globe.gl | Peta 2D interaktif (jalan, satelit, heatmap, poligon) dan globe 3D |
+| **Grafik Analitik** | Recharts | Grafik tren bulanan, distribusi status aduan, dan kecepatan respons kategori |
+| **Asset Bundler** | Vite 8.2 | Bundling super cepat dengan orkestrasi 3 port terpisah (`3000`, `3001`, `3002`) |
+| **Backend API** | Node.js + Express 4 + TypeScript | REST API gateway, validasi Zod, RBAC JWT, dan auto-trigger analitik |
+| **Basis Data Spasial** | PostgreSQL 16 + PostGIS 3.4 | Penyimpanan relasional + kueri geodesik `ST_DWithin` berindeks `GiST` |
+| **Database Container** | Docker Compose (`postgis/postgis:16-3.4`) | Kontainer database lokal terisolasi pada port `5433` (siap DBeaver/pgAdmin) |
+| **Geospatial AI Engine** | Python + FastAPI + Scikit-learn + Shapely + SciPy | Microservice DBSCAN, Convex Hull, RandomForest, TSP 2-Opt, dan KDE Heatmap |
+| **Geocoding** | OpenStreetMap Nominatim | Resolusi koordinat ke nama jalan, Kelurahan, Kecamatan, dan Kota |
 
-### 🔴 Prioritas Tinggi
+---
 
-| # | Fitur | Keterangan Teknis |
-|---|-------|-------------------|
-| 1 | **Push Notification Real-Time** | WebSocket (`socket.io`) atau SSE agar status laporan update instan tanpa refresh |
-| 2 | **Upload Foto via Cloud Storage** | Integrasi Supabase Storage / Cloudinary — saat ini hanya URL string |
-| 3 | **Geocoding / Reverse Geocoding** | Nominatim / Google Maps API untuk search alamat → koordinat otomatis |
-| 4 | **Email Notification Service** | Nodemailer / Resend / SendGrid — email otomatis saat status laporan berubah |
-| 5 | **Mobile Responsive Penuh** | Optimasi peta, sidebar, dan modal untuk layar smartphone (partial saat ini) |
+## 🚀 Panduan Instalasi & Menjalankan Proyek (Getting Started)
 
-### 🟡 Prioritas Menengah (Analytics & AI)
+### 1. Prasyarat Sistem
+* **Node.js** 20 atau lebih baru dan **npm**
+* **Python** 3.10+ (direkomendasikan 3.13) dan **pip**
+* **Docker Desktop** (untuk menjalankan PostgreSQL + PostGIS lokal)
 
-| # | Fitur | Keterangan Teknis |
-|---|-------|-------------------|
-| 6 | **Dashboard AI di Frontend** | Halaman admin menampilkan visual DBSCAN cluster, risk heatmap, route optimizer (endpoint `/analytics/ai/*` sudah tersedia) |
-| 7 | **Training dari Data Riil** | Ganti domain-warmup RandomForest dengan training aktual dari database (min. ~100 laporan) |
-| 8 | **Prediksi Waktu Penyelesaian** | ML model: estimasi hari penyelesaian berdasarkan kategori, lokasi & beban officer |
-| 9 | **NLP Transformer (IndoBERT)** | Upgrade `report_classifier.py` ke BERT untuk akurasi klasifikasi bahasa Indonesia lebih tinggi |
-| 10 | **Anomaly Detection** | Deteksi spam/bot otomatis dengan Isolation Forest atau LSTM pattern |
+### 2. Kloning Repositori & Instalasi Dependensi
+```bash
+git clone https://github.com/YogUNI/UrbanPulse.git
+cd UrbanPulse
 
-### 🟢 Prioritas Rendah (UX, Scale & Infra)
+# Instalasi dependensi backend & frontend
+npm --prefix backend install
+npm --prefix frontend install
 
-| # | Fitur | Keterangan Teknis |
-|---|-------|-------------------|
-| 11 | **Progressive Web App (PWA)** | Service Worker + manifest untuk install di homescreen dan offline mode |
-| 12 | **Laporan via WhatsApp Bot** | Twilio / WhatsApp Business API agar warga bisa lapor via chat |
-| 13 | **Multi-Kota / Multi-Tenant** | Tenant isolation agar platform bisa dipakai banyak kota/dinas sekaligus |
-| 14 | **Rate Limiting & DDoS Protection** | `express-rate-limit` + Cloudflare WAF untuk keamanan endpoint publik |
-| 15 | **Caching Layer (Redis)** | Cache endpoint analytics & hotspot — target respons < 50ms |
-| 16 | **CI/CD Pipeline** | GitHub Actions: auto-build, auto-test, auto-deploy ke VPS/cloud setiap push ke `main` |
-| 17 | **Export Laporan PDF / Excel** | Admin bisa export data ke format laporan dinas resmi |
-| 18 | **Role: Supervisor** | Level akses antara Officer dan Admin untuk koordinator lapangan |
-| 19 | **Integrasi OpenStreetMap Contributions** | Laporan terverifikasi otomatis berkontribusi ke data jalan/fasilitas OSM |
-| 20 | **Gamifikasi Warga** | Poin & badge untuk warga yang aktif melaporkan dan mengkonfirmasi |
+# Instalasi dependensi Python AI
+pip install -r analytics/requirements.txt
+```
+
+### 3. Konfigurasi Lingkungan (`backend/.env`)
+Salin contoh konfigurasi environment pada folder `backend`:
+```bash
+cp backend/.env.example backend/.env
+```
+
+Isi standar konfigurasi lokal pada `backend/.env`:
+```env
+PORT=5000
+NODE_ENV=development
+
+# Database PostgreSQL + PostGIS Lokal (Docker Port 5433)
+DATABASE_URL=postgresql://postgres:postgres@localhost:5433/urbanpulse_db
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=urbanpulse_db
+
+# JWT Secrets
+JWT_SECRET=super_secret_jwt_access_key_urbanpulse_2026
+JWT_EXPIRES_IN=1d
+JWT_REFRESH_SECRET=super_secret_jwt_refresh_key_urbanpulse_2026
+JWT_REFRESH_EXPIRES_IN=7d
+
+# Konfigurasi Spasial
+DUPLICATE_RADIUS_METERS=50
+CONFIRMATION_THRESHOLD=5
+```
+
+### 4. Jalankan Database Docker, Migrasi, & Seeder
+```bash
+# Nyalakan kontainer PostgreSQL + PostGIS di port 5433
+npm run db:up
+
+# Jalankan migrasi tabel & ekstensi PostGIS
+npm run db:migrate
+
+# Isi data awal (kategori, 4 akun demo, & 4 Suara Warga)
+npm run db:seed
+```
+
+### 5. Menjalankan Layanan Aplikasi Lokal
+Jalankan masing-masing layanan pada terminal terpisah:
+
+```bash
+# 1. Backend Express API (Port 5000):
+npm --prefix backend run dev
+
+# 2. Frontend Multi-Portal sekaligus (Port 3000, 3001, 3002):
+npm run dev
+
+# 3. Python AI Microservice (Port 8000):
+python analytics/src/main.py --action server
+```
+
+Akses masing-masing portal melalui browser:
+* 🌍 **Portal Warga & Landing Page**: [http://localhost:3000](http://localhost:3000)
+* 🛡️ **Admin Command Center**: [http://localhost:3001](http://localhost:3001)
+* 👷 **Officer Field Command**: [http://localhost:3002](http://localhost:3002)
+* 📚 **Swagger API Docs (Python AI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+## 🔑 Akun Demo Pengujian (Demo Accounts)
+
+> **Password default seluruh akun demo**: `Password123!`
+
+| Peran (`role`) | Email | Hak Akses Utama |
+| :--- | :--- | :--- |
+| 🛡️ **Super Admin** | `admin@urbanpulse.id` | Verifikasi laporan, penugasan officer, analitik & hotspot, kelola user, kategori, Suara Warga |
+| 👷 **Field Officer** | `officer@urbanpulse.id` | Peta operasi lapangan, terima tugas, ubah status ke `in_progress` & `resolved` dengan foto bukti |
+| 👤 **Citizen 1** | `citizen@urbanpulse.id` | Lapor masalah berbasis peta GIS, konfirmasi/sanggah laporan, diskusi, pantau riwayat |
+| 👤 **Citizen 2** | `citizen2@urbanpulse.id` | Uji konsensus konfirmasi silang warga (threshold `5` suara) & deduplikasi `50m` |
+
+---
+
+## 🧪 Pengujian Otomatis (Automated Testing)
+
+### 1. Unit Test Modul Python AI
+```bash
+python analytics/tests/test_ai_modules.py
+```
+
+Hasil verifikasi:
+```text
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.147s
+
+OK
+```
+
+### 2. Verifikasi Build Produksi TypeScript & Vite (Backend + 3 Portal Frontend)
+```bash
+npm --prefix backend run build
+npm run build
+npm run build:admin
+npm run build:officer
+```
 
 ---
 
 ## 👥 Tim Pengembang
 
-Platform **UrbanPulse** dikembangkan oleh tim kolaborasi multidisiplin [YogUNI](https://github.com/YogUNI):
+Platform **UrbanPulse** dikembangkan oleh tim:
 
 <table>
   <tr>
-    <td align="center" width="220">
+    <td align="center" width="320">
       <b>Yoga Gusti Rachmadi</b><br/>
-      <sub>🏗️ Lead Backend &amp; Spatial GIS Architect</sub><br/>
-      <sub>Node.js · Express · PostGIS · System Design</sub>
+      <sub>Fullstack Engineer &amp; Spatial GIS Architect</sub><br/>
+      <sub>PostGIS · Express · React · 3D Globe · System Architecture</sub>
     </td>
-    <td align="center" width="220">
-      <b>Faiz Muhammad Ridho</b><br/>
-      <sub>🗄️ Lead Database Admin &amp; PostGIS Specialist</sub><br/>
-      <sub>PostgreSQL · Supabase · SQL Optimization</sub>
-    </td>
-    <td align="center" width="220">
-      <b>Mahardika Putra</b><br/>
-      <sub>🎨 Lead UI/UX Designer &amp; Frontend Engineer</sub><br/>
-      <sub>React · Three.js · Tailwind · Scroll Animations</sub>
-    </td>
-    <td align="center" width="220">
+    <td align="center" width="320">
       <b>Ridho Putra Aulia</b><br/>
-      <sub>🧠 ML Engineer &amp; Python Geospatial Analyst</sub><br/>
-      <sub>Python · Scikit-learn · FastAPI · Spatial Analytics</sub>
+      <sub>Fullstack Engineer &amp; Geospatial AI Developer</sub><br/>
+      <sub>Python FastAPI · DBSCAN &amp; ML · Multi-Portal UI · Docker DB</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-<p align="center">
-  <sub>Urban Problem Mapping Platform &copy; 2026 — UrbanPulse Team · YogUNI Collaboration</sub><br/>
-  <sub>Built with ❤️ by Yoga Gusti Rachmadi · Faiz Muhammad Ridho · Mahardika Putra · Ridho Putra Aulia</sub>
-</p>
+## 📄 Lisensi (License)
 
+Didistribusikan untuk keperluan pengembangan riset dan akademik di bawah **MIT License**.
 
+<div align="center">
+  <sub>UrbanPulse — Platform Kecerdasan Spasial &amp; Pemetaan Masalah Kota Partisipatif Indonesia.</sub>
+</div>
