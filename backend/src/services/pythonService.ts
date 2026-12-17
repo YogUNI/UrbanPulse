@@ -21,6 +21,7 @@ export interface HotspotItem {
   cluster_id: number;
   center: { lat: number; lng: number };
   radius_km: number;
+  zone_radius_m?: number;
   report_count: number;
   total_confirmations: number;
   dominant_category: string;
@@ -197,8 +198,8 @@ export const PythonService = {
     return pyFetch('/api/v1/cluster', {
       method: 'POST',
       body: JSON.stringify({
-        eps_km: payload.eps_km ?? 1.0,
-        min_samples: payload.min_samples ?? 1,
+        eps_km: Math.min(1.0, Math.max(0.1, payload.eps_km ?? 1.0)),
+        min_samples: Math.max(1, payload.min_samples ?? 5),
         save_to_db: payload.save_to_db ?? true,
       }),
     });

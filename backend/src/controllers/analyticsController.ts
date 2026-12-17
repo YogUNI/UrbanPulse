@@ -118,8 +118,8 @@ export class AnalyticsController {
   static async runClustering(req: Request, res: Response): Promise<void> {
     const { eps_km, min_samples, save_to_db } = req.body ?? {};
     const payload = {
-      eps_km: eps_km !== undefined ? Number(eps_km) : 1.0,
-      min_samples: min_samples !== undefined ? Number(min_samples) : 1,
+      eps_km: Math.min(1.0, Math.max(0.1, eps_km !== undefined ? Number(eps_km) : 1.0)),
+      min_samples: Math.max(1, min_samples !== undefined ? Number(min_samples) : 5),
       save_to_db: save_to_db !== undefined ? Boolean(save_to_db) : true,
     };
 

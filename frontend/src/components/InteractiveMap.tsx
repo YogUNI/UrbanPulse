@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { Report, ReportStatus, HotspotCluster } from '../types';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Layers, Sparkles, ShieldAlert } from 'lucide-react';
+import { ThumbsUp, Navigation, Loader2, MessageSquare, Flame, Layers, Sparkles, ShieldAlert, Info, ChevronDown } from 'lucide-react';
 import { BeforeAfterGallery } from './BeforeAfterGallery';
 
 // ─── Status Color Palette ───────────────────────────────────────────────────
@@ -689,7 +689,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               }
             }
 
-            const zoneRadius = Math.max(350, Math.round(maxDistMeters + 140));
+            const serverRadius = Number((hs as any).zone_radius_m);
+            const zoneRadius = Number.isFinite(serverRadius) && serverRadius > 0
+              ? Math.min(1000, serverRadius)
+              : Math.min(1000, Math.max(350, Math.round(maxDistMeters + 80)));
 
             return (
             <React.Fragment key={`${hs.cluster_id}-${pickerMode ? 'p' : 'v'}`}>
@@ -707,27 +710,51 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 }}
               >
                 <Popup>
-                  <div className="p-1.5 space-y-1.5 min-w-[190px]">
-                    <div className="flex items-center gap-1.5 text-xs font-black text-red-600">
-                      <Flame size={14} className="text-red-500 animate-pulse" />
-                      <span>Zona Hotspot #{hs.cluster_id + 1}</span>
+                  <div className="p-1.5 space-y-2 min-w-[220px] max-w-[260px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-black text-red-600">
+                        <Flame size={14} className="text-red-500 animate-pulse" />
+                        <span>Zona Hotspot #{hs.cluster_id + 1}</span>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                        {(hs as any).urgency_level || 'Waspada'}
+                      </span>
                     </div>
+
                     <div className="text-[11px] text-slate-600 space-y-1">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Konsentrasi:</span>
+                        <span className="text-slate-400">Laporan Aktif:</span>
                         <span className="font-bold text-slate-800">{hs.report_count} Laporan</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Masalah Utama:</span>
-                        <span className="font-semibold text-red-700 truncate max-w-[110px]">{hs.dominant_category}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">Total Suara:</span>
+                        <span className="text-slate-400">Total Dukungan:</span>
                         <span className="font-bold text-slate-700">{hs.total_confirmations} konfirmasi</span>
                       </div>
                     </div>
+
+                    {(hs as any).category_distribution && Object.keys((hs as any).category_distribution).length > 0 && (
+                      <div className="pt-1.5 border-t border-slate-100 space-y-1">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">
+                          Kelompok Masalah di Zona Ini:
+                        </div>
+                        <div className="space-y-1 max-h-28 overflow-y-auto">
+                          {Object.entries((hs as any).category_distribution)
+                            .sort((a: any, b: any) => Number(b[1]) - Number(a[1]))
+                            .map(([catName, catCount]: any) => (
+                              <div
+                                key={catName}
+                                className="flex items-center justify-between text-[11px] bg-slate-50 px-2 py-1 rounded-lg border border-slate-100"
+                              >
+                                <span className="text-slate-700 font-medium truncate pr-2">{catName}</span>
+                                <span className="font-bold text-red-600 flex-shrink-0">{catCount}</span>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="pt-1 text-[9px] text-slate-400 border-t border-slate-100 italic">
-                      Dihitung otomatis via algoritma DBSCAN spasial
+                      Maks. radius 1 km · Laporan selesai tidak dihitung
                     </div>
                   </div>
                 </Popup>
@@ -942,6 +969,94 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Map Legend */}
       <MapLegend />
+
+      {/* Symbol & Zone Guide Card (Positioned neatly above bottom-right Buat Laporan FAB) */}
+      <MapSymbolGuide />
+    </div>
+  );
+};
+
+const MapSymbolGuide: React.FC = () => {
+  const [open, setOpen] = useState(true);
+
+  if (!open) {
+    return (
+      <div className="absolute bottom-22 right-6 z-[400] pointer-events-auto">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="px-3 py-2 bg-white/95 backdrop-blur-sm hover:bg-white text-slate-700 rounded-xl shadow-lg border border-slate-200/90 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
+          title="Tampilkan keterangan simbol & zona peta"
+        >
+          <Info size={14} className="text-sky-600" />
+          <span>Keterangan Zona</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute bottom-22 right-6 z-[400] w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 space-y-2.5 pointer-events-auto">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700">
+          <Info size={13} className="text-sky-600" />
+          <span>Keterangan Simbol &amp; Zona</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer transition"
+          title="Sembunyikan keterangan"
+        >
+          <ChevronDown size={14} />
+        </button>
+      </div>
+
+      <div className="space-y-2 text-[11px] leading-snug text-slate-600">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-dashed border-red-600 bg-red-500/15 flex-shrink-0" />
+          <div>
+            <strong className="text-slate-800 block">Lingkaran Merah Putus-Putus</strong>
+            Batas Zona Hotspot (maks. 1 km, min. 5 laporan aktif).
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 w-4 h-4 rounded-sm border-[1.5px] border-red-500 bg-red-500/10 flex-shrink-0" />
+          <div>
+            <strong className="text-slate-800 block">Garis Poligon Merah</strong>
+            Menandai area sebaran nyata laporan di dalam 1 zona hotspot.
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 w-4 h-4 rounded-full bg-red-700/80 border border-red-900 flex-shrink-0" />
+          <div>
+            <strong className="text-slate-800 block">Lingkaran Merah Pekat</strong>
+            Titik pusat kepadatan (<em>centroid</em>) Zona Hotspot.
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 w-4 h-4 rounded-full bg-gradient-to-tr from-yellow-400 via-orange-500 to-red-500 flex-shrink-0" />
+          <div>
+            <strong className="text-slate-800 block">Pendaran Heatmap AI</strong>
+            Menunjukkan intensitas kepadatan laporan di wilayah peta.
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 w-4 h-4 rounded-full border-2 border-dashed border-blue-600 bg-blue-500/15 flex-shrink-0" />
+          <div>
+            <strong className="text-slate-800 block">Lingkaran Biru Putus (50m)</strong>
+            Radius anti-duplikat (laporan serupa dalam 50m digabung +1).
+          </div>
+        </div>
+      </div>
+
+      <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+        * Laporan berstatus <strong>Selesai</strong> &amp; <strong>Ditolak</strong> tidak dihitung ke zona.
+      </div>
     </div>
   );
 };

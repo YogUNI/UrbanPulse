@@ -46,7 +46,7 @@ export const AdminAnalytics: React.FC = () => {
   // AI Spatial & Hotspot Engine State
   const [aiStatus, setAiStatus] = useState<string>('checking');
   const [epsKm, setEpsKm] = useState<number>(1.0);
-  const [minSamples, setMinSamples] = useState<number>(1);
+  const [minSamples, setMinSamples] = useState<number>(5);
   const [clusteringLoading, setClusteringLoading] = useState(false);
   const [hotspotResult, setHotspotResult] = useState<any>(null);
 
@@ -429,30 +429,27 @@ export const AdminAnalytics: React.FC = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius (km)</label>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Radius Maks. (1 km)</label>
               <select
                 value={epsKm}
                 onChange={(e) => setEpsKm(Number(e.target.value))}
                 className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
               >
                 <option value={0.5}>0.5 km (Ketat)</option>
-                <option value={1.0}>1.0 km (Standar)</option>
-                <option value={2.0}>2.0 km (Luas)</option>
-                <option value={5.0}>5.0 km (Regional)</option>
+                <option value={1.0}>1.0 km (Maks. 1 km)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan</label>
+              <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Min. Laporan Aktif</label>
               <select
                 value={minSamples}
                 onChange={(e) => setMinSamples(Number(e.target.value))}
                 className="w-full text-xs px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-rose-400"
               >
-                <option value={1}>1 Laporan</option>
-                <option value={2}>2 Laporan</option>
-                <option value={3}>3 Laporan</option>
-                <option value={5}>5 Laporan</option>
+                <option value={5}>5 Laporan (Minimal)</option>
+                <option value={7}>7 Laporan</option>
+                <option value={10}>10 Laporan</option>
               </select>
             </div>
 
@@ -483,7 +480,21 @@ export const AdminAnalytics: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-slate-200 font-semibold truncate mt-0.5">{hs.dominant_category}</div>
-                    <div className="text-[10px] font-mono text-slate-500 flex items-center gap-1 mt-0.5">
+                    {hs.category_distribution && Object.keys(hs.category_distribution).length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {Object.entries(hs.category_distribution)
+                          .sort((a: any, b: any) => Number(b[1]) - Number(a[1]))
+                          .map(([cat, count]: any) => (
+                            <span
+                              key={cat}
+                              className="text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300"
+                            >
+                              {cat}: <strong className="text-white">{count}</strong>
+                            </span>
+                          ))}
+                      </div>
+                    )}
+                    <div className="text-[10px] font-mono text-slate-500 flex items-center gap-1 mt-1">
                       <MapPin size={10} /> {hs.center?.lat}, {hs.center?.lng}
                     </div>
                   </div>

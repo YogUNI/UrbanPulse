@@ -32,7 +32,7 @@ def fetch_active_reports(conn=None):
                 r.created_at
             FROM reports r
             JOIN categories c ON r.category_id = c.id
-            WHERE r.status NOT IN ('rejected')
+            WHERE r.status NOT IN ('rejected', 'resolved')
             ORDER BY r.created_at DESC;
         """
         cur.execute(query)

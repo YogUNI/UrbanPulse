@@ -26,8 +26,8 @@ app.add_middleware(
 
 # ─── Pydantic Request Models ────────────────────────────────────────────────
 class ClusterRequest(BaseModel):
-    eps_km: Optional[float] = Field(default=1.0, description="DBSCAN neighborhood radius in kilometers")
-    min_samples: Optional[int] = Field(default=1, description="Minimum points required to form a cluster")
+    eps_km: Optional[float] = Field(default=1.0, ge=0.1, le=1.0, description="DBSCAN neighborhood radius in kilometers (max 1.0 km)")
+    min_samples: Optional[int] = Field(default=5, ge=1, description="Minimum active reports required to form a hotspot zone (default 5)")
     save_to_db: Optional[bool] = Field(default=True, description="Whether to persist results in analytics_results table")
 
 class RiskPredictRequest(BaseModel):

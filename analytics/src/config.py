@@ -8,8 +8,8 @@ DATABASE_URL = os.environ.get(
 
 # Spatial Parameters
 EARTH_RADIUS_KM = 6371.0088
-DEFAULT_DBSCAN_EPS_KM = 1.0  # 1 km clustering radius
-DEFAULT_MIN_SAMPLES = 1
+DEFAULT_DBSCAN_EPS_KM = 1.0  # Max 1 km hotspot zone radius
+DEFAULT_MIN_SAMPLES = 5      # Minimal 5 laporan aktif per zona hotspot
 
 # Service Parameters
 API_HOST = os.environ.get("ANALYTICS_HOST", "0.0.0.0")

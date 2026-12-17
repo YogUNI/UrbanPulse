@@ -41,23 +41,82 @@ async function fetchActiveDbReports() {
       r.created_at
     FROM reports r
     JOIN categories c ON r.category_id = c.id
-    WHERE r.status NOT IN ('rejected')
+    WHERE r.status NOT IN ('rejected', 'resolved')
     ORDER BY r.created_at DESC;
   `);
   return res.rows;
 }
 
+function splitCompactZones<T extends { latitude: number | string; longitude: number | string }>(
+  reps: T[],
+  maxRadiusKm: number,
+  minSamples: number
+): T[][] {
+  if (reps.length < minSamples) return [];
+  const maxDistKm = Math.min(0.92, maxRadiusKm);
+  let remaining = [...reps];
+  const zones: T[][] = [];
+
+  while (remaining.length >= minSamples) {
+    const avgLat = remaining.reduce((s, r) => s + Number(r.latitude), 0) / remaining.length;
+    const avgLng = remaining.reduce((s, r) => s + Number(r.longitude), 0) / remaining.length;
+
+    let inside = remaining.filter((r) => haversineKm(avgLat, avgLng, Number(r.latitude), Number(r.longitude)) <= maxDistKm);
+    let outside = remaining.filter((r) => haversineKm(avgLat, avgLng, Number(r.latitude), Number(r.longitude)) > maxDistKm);
+
+    if (inside.length === 0) {
+      const aLat = Number(remaining[0].latitude);
+      const aLng = Number(remaining[0].longitude);
+      inside = remaining.filter((r) => haversineKm(aLat, aLng, Number(r.latitude), Number(r.longitude)) <= maxDistKm);
+      outside = remaining.filter((r) => haversineKm(aLat, aLng, Number(r.latitude), Number(r.longitude)) > maxDistKm);
+    }
+
+    if (inside.length >= minSamples) zones.push(inside);
+    if (inside.length === 0) break;
+    remaining = outside;
+  }
+
+  return zones;
+}
+
+function computeConvexHull(points: Array<{ lat: number; lng: number }>): [number, number][] {
+  if (points.length < 3) return [];
+  const pts = points
+    .map((p) => ({ x: Number(p.lng), y: Number(p.lat) }))
+    .sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+  const lower: Array<{ x: number; y: number }> = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: Array<{ x: number; y: number }> = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  const hull = [...lower, ...upper];
+  if (hull.length < 3) return [];
+  return [...hull, hull[0]].map((p) => [Number(p.y.toFixed(6)), Number(p.x.toFixed(6))] as [number, number]);
+}
+
 export const SpatialFallback = {
   /** Fallback DBSCAN clustering in TypeScript + writes directly to analytics_results */
   async cluster(payload: ClusterRequest = {}): Promise<ClusterResponse> {
-    const epsKm = Number(payload.eps_km ?? 1.0);
-    const minSamples = Number(payload.min_samples ?? 1);
+    const epsKm = Math.min(1.0, Math.max(0.1, Number(payload.eps_km ?? 1.0)));
+    const minSamples = Math.max(1, Number(payload.min_samples ?? 5));
     const saveToDb = payload.save_to_db ?? true;
 
     const reports = await fetchActiveDbReports();
     if (reports.length === 0) {
       return {
-        algorithm: 'DBSCAN Haversine (PostGIS Local Engine)',
+        algorithm: 'DBSCAN Compact 1km (PostGIS Local Engine)',
         params: { eps_km: epsKm, min_samples: minSamples },
         hotspots: [],
         total_analyzed: 0,
@@ -114,45 +173,67 @@ export const SpatialFallback = {
     });
 
     const hotspots: HotspotItem[] = [];
-    groups.forEach((reps, cId) => {
-      const catDist: Record<string, number> = {};
-      let sumLat = 0;
-      let sumLng = 0;
-      let totalConf = 0;
-      for (const r of reps) {
-        sumLat += Number(r.latitude);
-        sumLng += Number(r.longitude);
-        totalConf += Number(r.confirmation_count || 0);
-        catDist[r.category_name] = (catDist[r.category_name] ?? 0) + 1;
-      }
-      const dominant = Object.entries(catDist).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Umum';
-      const count = reps.length;
-      let urgency = 'Normal';
-      if (count >= 10 || totalConf >= 25) urgency = 'Kritis';
-      else if (count >= 5 || totalConf >= 10) urgency = 'Siaga';
-      else if (count >= 2) urgency = 'Waspada';
+    let zoneIdx = 0;
+    groups.forEach((rawReps) => {
+      const compactZones = splitCompactZones(rawReps, epsKm, minSamples);
+      for (const reps of compactZones) {
+        const catDist: Record<string, number> = {};
+        let sumLat = 0;
+        let sumLng = 0;
+        let totalConf = 0;
+        for (const r of reps) {
+          sumLat += Number(r.latitude);
+          sumLng += Number(r.longitude);
+          totalConf += Number(r.confirmation_count || 0);
+          catDist[r.category_name] = (catDist[r.category_name] ?? 0) + 1;
+        }
+        const count = reps.length;
+        const avgLat = sumLat / count;
+        const avgLng = sumLng / count;
 
-      hotspots.push({
-        cluster_id: cId,
-        center: {
-          lat: Number((sumLat / count).toFixed(6)),
-          lng: Number((sumLng / count).toFixed(6)),
-        },
-        radius_km: epsKm,
-        report_count: count,
-        total_confirmations: totalConf,
-        dominant_category: dominant,
-        category_distribution: catDist,
-        urgency_level: urgency,
-        boundary_polygon: [],
-        report_ids: reps.map((r) => String(r.id)),
-      });
+        const sortedCategories = Object.fromEntries(
+          Object.entries(catDist).sort((a, b) => b[1] - a[1])
+        );
+        const dominant = Object.keys(sortedCategories)[0] || 'Umum';
+
+        let maxDistMeters = 0;
+        for (const r of reps) {
+          const dMeters = haversineKm(avgLat, avgLng, Number(r.latitude), Number(r.longitude)) * 1000;
+          if (dMeters > maxDistMeters) maxDistMeters = dMeters;
+        }
+        const zoneRadiusM = Math.min(1000, Math.max(350, Math.round(maxDistMeters + 80)));
+
+        const boundaryPolygon = computeConvexHull(
+          reps.map((r) => ({ lat: Number(r.latitude), lng: Number(r.longitude) }))
+        );
+
+        let urgency = 'Waspada';
+        if (count >= 12 || totalConf >= 25) urgency = 'Kritis';
+        else if (count >= 8 || totalConf >= 12) urgency = 'Siaga';
+
+        hotspots.push({
+          cluster_id: zoneIdx++,
+          center: {
+            lat: Number(avgLat.toFixed(6)),
+            lng: Number(avgLng.toFixed(6)),
+          },
+          radius_km: epsKm,
+          zone_radius_m: zoneRadiusM,
+          report_count: count,
+          total_confirmations: totalConf,
+          dominant_category: dominant,
+          category_distribution: sortedCategories,
+          urgency_level: urgency,
+          boundary_polygon: boundaryPolygon,
+          report_ids: reps.map((r) => String(r.id)),
+        });
+      }
     });
 
     hotspots.sort((a, b) => b.report_count * 2 + b.total_confirmations - (a.report_count * 2 + a.total_confirmations));
 
     const payloadResult: ClusterResponse = {
-      algorithm: 'DBSCAN Haversine (PostGIS Local Engine)',
+      algorithm: 'DBSCAN Compact 1km (PostGIS Local Engine)',
       params: { eps_km: epsKm, min_samples: minSamples },
       hotspots,
       total_analyzed: n,
