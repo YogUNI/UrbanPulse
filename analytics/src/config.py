@@ -1,9 +1,9 @@
 import os
 
-# Database Connection (Supabase PostgreSQL / PostGIS)
+# Database Connection (Local PostgreSQL / PostGIS via Docker)
 DATABASE_URL = os.environ.get(
-    "DATABASE_URL", 
-    "postgresql://postgres.uojfyxhdzfxhnzrjgvnu:Canny1224..@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
+    "DATABASE_URL",
+    "postgresql://postgres:postgres@localhost:5433/urbanpulse_db",
 )
 
 # Spatial Parameters

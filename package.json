@@ -8,6 +8,10 @@
     "dev:officer": "npm --prefix frontend run dev:officer",
     "build": "npm --prefix frontend run build",
     "build:admin": "npm --prefix frontend run build:admin",
-    "build:officer": "npm --prefix frontend run build:officer"
+    "build:officer": "npm --prefix frontend run build:officer",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "npm --prefix backend run migrate",
+    "db:seed": "npm --prefix backend run seed"
   }
 }
