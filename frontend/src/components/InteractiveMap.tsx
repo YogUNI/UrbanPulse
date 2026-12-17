@@ -562,6 +562,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <Circle
                 center={[userLocation.lat, userLocation.lng]}
                 radius={userLocation.accuracy}
+                interactive={false}
                 pathOptions={{
                   color: '#0284c7',
                   fillColor: '#38bdf8',
@@ -590,6 +591,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <Circle
               center={[selectedCoord.lat, selectedCoord.lng]}
               radius={50}
+              interactive={false}
               pathOptions={{
                 color: '#2563eb',
                 fillColor: '#60a5fa',
@@ -611,6 +613,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 key={`hm-${idx}`}
                 center={[pt.lat, pt.lng]}
                 radius={280 + pt.intensity * 320}
+                interactive={false}
                 pathOptions={{
                   stroke: false,
                   fillColor: color,
@@ -645,6 +648,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <Circle
                 center={[hs.center.lat, hs.center.lng]}
                 radius={Math.min(1000, 300 + hs.report_count * 120)}
+                interactive={!pickerMode}
                 pathOptions={{
                   color: '#dc2626',
                   fillColor: '#ef4444',
@@ -684,6 +688,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <Circle
                 center={[hs.center.lat, hs.center.lng]}
                 radius={80}
+                interactive={false}
                 pathOptions={{
                   color: '#991b1b',
                   fillColor: '#b91c1c',
@@ -696,6 +701,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               {Array.isArray((hs as any).boundary_polygon) && (hs as any).boundary_polygon.length >= 3 && (
                 <Polygon
                   positions={(hs as any).boundary_polygon}
+                  interactive={false}
                   pathOptions={{
                     color: '#b91c1c',
                     fillColor: '#ef4444',

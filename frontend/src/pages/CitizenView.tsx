@@ -389,8 +389,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({ reports, categories, o
 
         {/* Picker Mode Banner */}
         {pickerMode && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[450]">
-            <div className="bg-amber-500 text-white text-xs font-bold px-5 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 animate-pulse">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[450] pointer-events-auto max-w-[90vw]">
+            <div className="bg-amber-500 text-white text-xs font-bold px-5 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 whitespace-nowrap">
               <Sparkles size={16} />
               Klik titik masalah di peta untuk menandai lokasi...
               <button
